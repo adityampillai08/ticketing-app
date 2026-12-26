@@ -28,6 +28,20 @@ export default function LoginPage() {
             <span>Student</span>
           </div>
 
+          {/* Organizer Card */}
+          <div
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 text-white transition-colors hover:bg-green-700"
+          >
+            <Image
+              className="dark:invert h-[20px] w-6"
+              src="/organizer.svg"
+              alt="Organizer"
+              width={20}
+              height={20}
+            />
+            <span>Organizer</span>
+          </div>
+
           {/* Demo Access Section */}
           <div className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-500 px-5 text-white transition-colors hover:bg-orange-600" title="Demo Access">
             <Image
