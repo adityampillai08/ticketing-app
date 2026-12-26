@@ -9,21 +9,38 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const LOCAL_SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_LOCAL_URL || '';
 
 const supa = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-// Check we're running against the TEST project, not main
-// The test project should have a different subdomain than the main project
-const IS_TEST_PROJECT = SUPABASE_URL.includes('supabase.co') &&
-  !SUPABASE_URL.includes('ticketing-app-demo') &&  // main project check
-  !SUPABASE_URL.includes('supabase-staging');      // avoid staging
+// --- VALIDATION: Refuse to run on main project or with local env ---
 
-if (!IS_TEST_PROJECT) {
-  console.error('❌ THIS TEST MUST RUN AGAINST THE TEST SUPABASE PROJECT ONLY!');
+// 1. Refuse if using local .env.local URL (main project)
+if (SUPABASE_URL === LocalSUPABASE_URL || SUPABASE_URL.includes('localhost') || SUPABASE_URL.includes('127.0.0.1')) {
+  console.error('❌ TEST WILL NOT RUN AGAINST LOCAL/.env.local PROJECT!');
   console.error('Current URL:', SUPABASE_URL);
-  console.error('Set .env.test.local variables and re-run with test project keys.');
+  console.error('This test MUST use .env.test.local (test Supabase project) keys and URL.');
+  console.error('Update your environment variables and re-run.');
   process.exit(1);
 }
+
+// 2. Refuse if SUPABASE_URL matches .env.local pattern (same project)
+if (process.env.NEXT_PUBLIC_SUPABASE_URL && SUPABASE_URL === process.env.NEXT_PUBLIC_SUPABASE_URL) {
+  console.error('❌ TEST WILL NOT RUN: SUPABASE_URL matches NEXT_PUBLIC_SUPABASE_URL from .env.local');
+  console.error('This test requires a DIFFERENT Supabase project than the one in .env.local.');
+  console.error('Set NEXT_PUBLIC_SUPABASE_URL in .env.test.local to your test project URL.');
+  process.exit(1);
+}
+
+// 3. Confirm it's a test project (has 'supabase.co' but not local)
+if (!SUPABASE_URL.includes('supabase.co')) {
+  console.error('❌ SUPABASE_URL must be a Supabase project URL (supabase.co)');
+  console.error('Current URL:', SUPABASE_URL);
+  process.exit(1);
+}
+
+console.log(`✅ Using test Supabase project: ${SUPABASE_URL}`);
+console.log('✅ Will NOT run on local/.env.local project');
 
 const USERS = 500;
 const EXPECTED_HOLDS = 100;
