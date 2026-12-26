@@ -49,3 +49,5 @@ Keep a "Progress" section at the bottom of this file with the finished phases an
 
 - **Phase 0 (Setup & Deploy)**: Completed. Next.js app initialized, git repository set up and pushed to GitHub, project documentation created, build verified, and phase notes added.
 - **Phase 1 (Schema, Constraints, reserve_seat, concurrency test)**: Completed. SQL migration with tables and constraints (removed duplicate staff table, kept staff_emails), reserve_seat function created, concurrency test script written and verified on test project (100 holds, 400 sold out, 309 retries safe).
+- **Phase 2 (Two-card Google login, staff list, demo accounts, roles)**: In progress. /login page with Student Google OAuth card and Demo access section; role sync triggers in migration 002; /api/auth/callback and /api/demo/login routes; /admin, /scan, /denied placeholder pages with server-side role checks; role verification helpers in src/lib/auth.ts. Pending: test execution against test project, user verification of login flow.
+- **Phase 3 (Razorpay payment, email tickets, waitlist)**: Not started.

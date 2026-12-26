@@ -13,7 +13,6 @@ export default function LoginPage() {
           height={24}
           priority
         />
-
         <div className="flex flex-col items-center gap-8 w-full">
           {/* Student Card */}
           <div
@@ -27,20 +26,6 @@ export default function LoginPage() {
               height={20}
             />
             <span>Student</span>
-          </div>
-
-          {/* Organizer Card */}
-          <div
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 text-white transition-colors hover:bg-green-700"
-          >
-            <Image
-              className="dark:invert h-[20px] w-6"
-              src="/organizer.svg"
-              alt="Organizer"
-              width={20}
-              height={20}
-            />
-            <span>Organizer</span>
           </div>
 
           {/* Demo Access Section */}

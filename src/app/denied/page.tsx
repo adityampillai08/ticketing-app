@@ -18,15 +18,9 @@ export default function DeniedPage() {
             Access Denied
           </h1>
           <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            You don't have permission to access this page. Only organizers and admins can view this page.
+            You don't have permission to access this page. Only admins can view this page.
           </p>
           <div className="flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400">
-            <Link
-              href="/"
-              className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"
-            >
-              Go to Home
-            </Link>
             <Link
               href="/login"
               className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"

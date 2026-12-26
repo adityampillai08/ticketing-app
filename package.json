@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:concurrency": "node --no-warnings tests/concurrency.test.mjs"
+    "test:concurrency": "node --no-warnings tests/concurrency.test.mjs",
+"test:phase2": "node --no-warnings tests/phase2-roles.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

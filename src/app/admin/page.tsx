@@ -40,16 +40,16 @@ export default function AdminPage() {
           </div>
           <div className="flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400 mt-6">
             <Link
-              href="/"
+              href="/scan"
               className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"
             >
-              ← Back to home
+              ← Back to scan
             </Link>
             <Link
-              href="/organizer"
-              className="font-medium underline underline-offset-2 hover:text-green-600 dark:hover:text-green-400"
+              href="/login"
+              className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"
             >
-              ← Back to organizer
+              Login Again
             </Link>
           </div>
         </div>

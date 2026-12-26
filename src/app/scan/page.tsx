@@ -44,10 +44,10 @@ export default function ScanPage() {
               ← Back to home
             </Link>
             <Link
-              href="/organizer"
-              className="font-medium underline underline-offset-2 hover:text-green-600 dark:hover:text-green-400"
+              href="/admin"
+              className="font-medium underline underline-offset-2 hover:text-red-600 dark:hover:text-red-400"
             >
-              ← Back to organizer
+              Admin Dashboard
             </Link>
           </div>
         </div>
