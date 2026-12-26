@@ -4,48 +4,35 @@
 alter table profiles add column if not exists role text not null default 'attendee';
 
 -- Function to handle profile creation and role synchronization on sign-in / user upsert
+-- Verifies email is confirmed before assigning staff role
 create or replace function public.handle_new_user()
 returns trigger
-language plpgsql
-security definer
+language plpgsql security definer set search_path = ''
 as $$
 declare
-    v_role staff_role;
+  v_role public.app_role;
 begin
-    -- Check if user's email exists in staff_emails table
-    select role into v_role
-    from staff_emails
-    where email = lower(new.email);
+  -- Staff role only for a verified email on the staff list
+  select s.role into v_role from public.staff_emails s
+   where s.email = lower(new.email) and new.email_confirmed_at is not null;
 
-    -- If found in staff_emails, use that role; otherwise default to 'attendee'
-    if v_role is null then
-        v_role := 'attendee';
-    end if;
-
-    -- Upsert profile with email, full name, avatar, and synced role
-    insert into public.profiles (id, email, full_name, avatar_url, role)
-    values (
-        new.id,
-        new.email,
-        new.raw_user_meta_data->>'full_name',
-        new.raw_user_meta_data->>'avatar_url',
-        v_role::text
-    )
-    on conflict (id) do update
+  insert into public.profiles (id, email, full_name, avatar_url, role)
+  values (new.id, lower(new.email),
+          new.raw_user_meta_data ->> 'full_name',
+          new.raw_user_meta_data ->> 'avatar_url',
+          coalesce(v_role, 'attendee'))
+  on conflict (id) do update
     set email = excluded.email,
-        full_name = coalesce(excluded.full_name, profiles.full_name),
-        avatar_url = coalesce(excluded.avatar_url, profiles.avatar_url),
-        role = v_role::text; -- Role sync at every sign-in (demotes removed staff back to attendee)
-
-    return new;
+        full_name = excluded.full_name,
+        avatar_url = excluded.avatar_url,
+        role = excluded.role;
+  return new;
 end;
 $$;
 
--- Trigger on auth.users to sync profile and role on insert or update (sign-in)
 drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created
-    after insert or update on auth.users
-    for each row execute function public.handle_new_user();
+create trigger on_auth_user_created after insert or update on auth.users
+  for each row execute function public.handle_new_user();
 
 -- Security rule: Users must NOT be able to change their own role in profiles
 create or replace function public.prevent_role_tampering()
