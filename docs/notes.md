@@ -1,19 +1,28 @@
 ## What was built
-- SQL migration `supabase/migrations/001_initial_schema.sql` with all tables: `events`, `profiles`, `staff_emails`, `bookings`, `payments`, `tickets`, `webhook_events`, `audit_log`.
-- `reserve_seat(user_id)` PostgreSQL function with 6-step transactional logic.
-- Unique constraints preventing double-booking: `(event_id, seat_no)` and `(event_id, user_id)` where status is HELD/CONFIRMED.
-- Row Level Security (RLS) enabled on all tables with no client write policies.
+- SQL migration `supabase/migrations/002_auth_and_roles.sql` with profile role column, triggers for role synchronization from `staff_emails`, and RLS policies
+- `scripts/seed-demo.mjs` seed script that reads emails/passwords from env vars, inserts staff emails, and creates Supabase Auth users
+- `/login` page with Student and Organizer Google OAuth cards, Demo access section
+- `/api/auth/callback` route for handling Google OAuth callback
+- `/api/demo/login` route for demo access with role-based redirects
+- `/organizer`, `/admin`, `/scan` pages with role-based access
+- Server-side role verification helpers in `src/lib/auth.ts`
+- Role enforcement API routes with `verifyRole()` helper
+- Denied page for unauthorized access attempts
+- Updated `.env.example` with demo account placeholders
 
 ## Why this way
-- All seat changes happen inside Postgres functions via `SELECT ... FOR UPDATE` locking the event row, preventing race conditions even with 500 concurrent requests.
-- Unique constraints enforced at the database level ensure data integrity regardless of application code.
-- Refund and expiry logic handled at DB level, not JavaScript read-then-write.
+- Role sync happens automatically via database trigger `handle_new_user()` on every sign-in/invite, checking `staff_emails` table
+- Users cannot change their own role via `profiles` update due to `prevent_role_tampering()` trigger
+- Role-based redirects ensure users go to appropriate dashboards based on their role
+- Demo access allows students to test without Google OAuth, with automatic role assignment
+- All API routes check roles server-side, not relying on middleware alone
 
 ## Profile trigger (explained simply)
 When a new user signs up with Google, Supabase Auth creates a profile row. A **database trigger** automatically copies the user's email and role from the `staff_emails` table into the `profiles` table. This means:
 - The server doesn't need to check which Google card the user picked
 - The role comes from the `staff_emails` list, not from the login method
 - If a user's email is later added/removed from the staff list, their role updates at next sign-in
+- The `prevent_role_tampering()` trigger blocks authenticated users from modifying their own role
 
 ## Grants explained (why the function works)
 The `reserve_seat` function has `security definer`, which runs with the privileges of the function owner (the service role key). Two GRANT statements were needed:
@@ -25,7 +34,7 @@ These grants let the service role key bypass RLS while keeping clients read-only
 The test showed 309 retries because:
 - Razorpay orders don't expire - they stay open indefinitely
 - Auto-capture windows start at 12 minutes, so they can't enforce a 5-minute hold
-- The `reserve_seat` function releases stale holds (expires_at <= now()) before picking a seat
+- The `reserve_seat` function releases stale holds (expired_at <= now()) before picking a seat
 - If a payment succeeds after the 5-minute hold expires, `confirm_booking` handles it gracefully
 - The unique constraint `(event_id, seat_no) WHERE status IN ('HELD','CONFIRMED')` prevents double-booking even with retries
 - The function catches the constraint violation and picks the next free seat
@@ -40,3 +49,12 @@ The test showed 309 retries because:
 
 3. **What happens if two people book at the exact same instant?**
    - **Answer:** One transaction acquires the lock first, marks stale holds as EXPIRED, picks a seat, and inserts HELD. The second transaction then sees that seat as already taken and picks the next available one. At most 100 seats can be held simultaneously.
+
+4. **How does role-based access work in this application?**
+   - **Answer:** Roles are synced from the `staff_emails` table via a database trigger at every sign-in. Users cannot modify their own role. Server-side API routes check the `profiles` table to verify access before returning data.
+
+5. **What happens if a staff member's email is removed from the staff list?**
+   - **Answer:** At the user's next sign-in, the `handle_new_user()` trigger checks `staff_emails` and if the email is no longer found, the user's role is demoted back to `attendee`.
+
+6. **How do you prevent users from escalating their privileges by editing their profile?**
+   - **Answer:** The `prevent_role_tampering()` trigger raises an exception if any attempt is made to change the `role` column in `profiles` while authenticated as a non-service user. The policy `Users can update own profile except role` allows updating other profile fields but blocks role changes.
