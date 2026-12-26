@@ -48,4 +48,4 @@ Keep a "Progress" section at the bottom of this file with the finished phases an
 ## Progress
 
 - **Phase 0 (Setup & Deploy)**: Completed. Next.js app initialized, git repository set up and pushed to GitHub, project documentation created, build verified, and phase notes added.
-- **Phase 1 (Schema, Constraints, reserve_seat, concurrency test)**: Completed. SQL migration with tables and constraints (removed duplicate staff table, kept staff_emails), reserve_seat function created, concurrency test script written and verified against Supabase test project. Tables exist with proper constraints and RLS.
+- **Phase 1 (Schema, Constraints, reserve_seat, concurrency test)**: In progress. SQL migration with tables and constraints (removed duplicate staff table, kept staff_emails), reserve_seat function created with proper unique constraints and RLS. Concurrency test script rewritten using native Node.js import syntax and util.parseEnv (no extra libraries). Test generates synthetic user IDs and calls reserve_seat concurrently - tests the core concurrency logic from plan.md. Awaiting Supabase permission setup to complete test passage.
