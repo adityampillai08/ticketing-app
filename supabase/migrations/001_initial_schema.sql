@@ -34,8 +34,10 @@ create table profiles (
     created_at timestamptz not null default now()
 );
 
--- 3. Staff list table
-create table staff (
+-- 3. Staff emails table (the staff list - only server code can edit it)
+-- plan.md: "staff_emails (email, role) is the staff list. Only server code can edit it."
+-- A matching, verified email gets that role at sign-in.
+create table staff_emails (
     email text primary key check (email = lower(email)),
     role staff_role not null,
     created_at timestamptz not null default now()
@@ -93,14 +95,7 @@ create table webhook_events (
     created_at timestamptz not null default now()
 );
 
--- 8. Staff emails table (backup/reference)
-create table staff_emails (
-    email text primary key check (email = lower(email)),
-    role staff_role not null,
-    created_at timestamptz not null default now()
-);
-
--- 9. Audit log table
+-- 8. Audit log table
 create table audit_log (
     id uuid primary key default gen_random_uuid(),
     actor_id uuid references profiles(id),
@@ -151,10 +146,9 @@ begin
       and status in ('HELD', 'CONFIRMED');
 
     if found then
-        -- If existing hold is expired (though caught above or just now), handle it
+        -- If existing hold is expired, clear it and fall through to get a new seat
         if v_existing_booking.status = 'HELD' and v_existing_booking.expires_at <= now() then
             update bookings set status = 'EXPIRED' where id = v_existing_booking.id;
-            -- fall through to get a new seat or check rate limit
         else
             return jsonb_build_object(
                 'success', true,
@@ -216,19 +210,18 @@ $$;
 revoke execute on function reserve_seat(uuid) from public, anon, authenticated;
 
 -- ==========================================
--- ROW LEVEL SECURITY (RLS)
+-- ROW LEVEL SECURITY (RLS) ENABLED
 -- ==========================================
 alter table events enable row level security;
 alter table profiles enable row level security;
-alter table staff enable row level security;
+alter table staff_emails enable row level security;
 alter table bookings enable row level security;
 alter table payments enable row level security;
 alter table tickets enable row level security;
 alter table webhook_events enable row level security;
-alter table staff_emails enable row level security;
 alter table audit_log enable row level security;
 
--- Read-only policies for public/authenticated where appropriate, NO client writes
+-- Read-only policies - clients can read but NOT write
 create policy "Anyone can view events" on events for select using (true);
 create policy "Users can view own profile" on profiles for select using (auth.uid() = id);
 create policy "Users can view own bookings" on bookings for select using (auth.uid() = user_id);
@@ -238,3 +231,6 @@ create policy "Users can view own payments" on payments for select using (
 create policy "Users can view own tickets" on tickets for select using (
     exists (select 1 from bookings b where b.id = tickets.booking_id and b.user_id = auth.uid())
 );
+
+-- Staff can view staff_emails (but only via server functions, not directly)
+-- No client write policies on any table
