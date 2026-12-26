@@ -14,7 +14,7 @@ export async function GET(request: Request) {
 
     if (!user) {
       // Not signed in - redirect to login
-      return NextResponse.redirect(new URL('/login', request.url));
+      return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
     }
 
     // Check the user's role from the database (NEVER from cookie)
@@ -31,20 +31,20 @@ export async function GET(request: Request) {
     // A non-staff email using the Organizer card sees "not an organizer account"
     if (userRole !== 'volunteer' && userRole !== 'admin') {
       // Non-staff user trying to access organizer area
-      return NextResponse.redirect(new URL('/denied?reason=not_organizer', request.url));
+      return NextResponse.redirect(new URL('/denied?reason=not_organizer', 'http://localhost:3000'));
     }
 
     // Staff user - redirect based on role
     if (userRole === 'admin') {
-      return NextResponse.redirect(new URL('/admin', request.url));
+      return NextResponse.redirect(new URL('/admin', 'http://localhost:3000'));
     } else if (userRole === 'volunteer') {
-      return NextResponse.redirect(new URL('/scan', request.url));
+      return NextResponse.redirect(new URL('/scan', 'http://localhost:3000'));
     }
 
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
 
   } catch (error) {
     console.error('Organizer route error:', error);
-    return NextResponse.redirect(new URL('/login?error=server_error', request.url));
+    return NextResponse.redirect(new URL('/login?error=server_error', 'http://localhost:3000'));
   }
 }

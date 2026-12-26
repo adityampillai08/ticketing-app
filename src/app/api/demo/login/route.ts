@@ -17,7 +17,8 @@ export async function GET(request: Request) {
 
     if (authError || !authData?.user) {
       console.error('Demo sign in error:', authError);
-      return NextResponse.redirect(new URL('http://localhost:3000/login?error=demo_failed', request.url));
+      // Redirect to login page without the error parameter for security
+      return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
     }
 
     // Get the user's profile to check their role
@@ -33,20 +34,18 @@ export async function GET(request: Request) {
     const redirectUrl = userRole === 'admin'
       ? '/admin'
       : userRole === 'volunteer'
-      ? '/organizer'
+      ? '/scan'
       : '/';
 
-    const response = NextResponse.redirect(new URL(redirectUrl, request.url));
-    response.cookies.set('user_role', userRole, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30,
-    });
+    const response = NextResponse.redirect(new URL(redirectUrl, 'http://localhost:3000'));
+    // Store session in cookie for subsequent requests
+    if (authData.session?.access_token) {
+      response.headers.set('Set-Cookie', `supabase-auth-token=${authData.session.access_token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`);
+    }
 
     return response;
   } catch (error) {
     console.error('Demo callback error:', error);
-    return NextResponse.redirect(new URL('http://localhost:3000/login?error=server_error', request.url));
+    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
   }
 }

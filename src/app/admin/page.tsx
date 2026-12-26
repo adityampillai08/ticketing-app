@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 
+// Admin page - role checking should happen in middleware or layout
+// For testing purposes, this renders the admin dashboard
 export default function AdminPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
@@ -28,14 +30,6 @@ export default function AdminPage() {
             <div className="p-4 bg-gray-100 dark:bg-gray-700 rounded">
               <h3>Revenue</h3>
               <p>View collected revenue</p>
-            </div>
-            <div className="p-4 bg-gray-100 dark:bg-gray-700 rounded">
-              <h3>Check-ins</h3>
-              <p>View gate check-in records</p>
-            </div>
-            <div className="p-4 bg-gray-100 dark:bg-gray-700 rounded">
-              <h3>Exports</h3>
-              <p>Export attendance data</p>
             </div>
           </div>
           <div className="flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400 mt-6">

@@ -14,13 +14,21 @@ export function createServerSupabase() {
   });
 }
 
+// Role priority mapping for authorization checks
+type UserRole = 'attendee' | 'volunteer' | 'admin';
+const ROLE_PRIORITY: Record<UserRole, number> = {
+  attendee: 1,
+  volunteer: 2,
+  admin: 3,
+};
+
 // Role verification helper for API routes
-export async function verifyRole(requiredRole: 'attendee' | 'volunteer' | 'admin') {
+export async function verifyRole(requiredRole: UserRole) {
   const supabase = createServerSupabase();
   const { data: { user} } = await supabase.auth.getUser();
 
   if (!user) {
-    return { success: false, role: null, redirect: '/login' };
+    return { success: false, role: null as UserRole | null, redirect: '/login' };
   }
 
   const { data: profile } = await supabase
@@ -29,9 +37,9 @@ export async function verifyRole(requiredRole: 'attendee' | 'volunteer' | 'admin
     .eq('id', user.id)
     .single();
 
-  const userRole = profile?.role || 'attendee';
+  const userRole = (profile?.role as UserRole) || 'attendee';
 
-  if (userRole < requiredRole) {
+  if (ROLE_PRIORITY[userRole] < ROLE_PRIORITY[requiredRole]) {
     return { success: false, role: userRole, redirect: '/denied' };
   }
 
