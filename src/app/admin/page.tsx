@@ -1,61 +1,14 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { getUserAndRole } from '@/lib/supabase-server';
 import Image from "next/image";
 import Link from "next/link";
 
 // Use Node.js runtime for full cookies() support with cacheComponents
 export const runtime = 'nodejs';
 
-// Check if user has admin role
-async function checkAdmin(): Promise<'attendee' | 'volunteer' | 'admin' | null> {
-  const cookieStore = await cookies();
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: () => {
-          // Set cookies won't be used in this page, but required by the type
-        },
-      },
-    }
-  );
-
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return null;
-  }
-
-  // Use service role to read profiles
-  const adminClient = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      cookies: {
-        getAll: () => [],
-        setAll: () => {
-          // No-op for admin client
-        },
-      },
-    }
-  );
-
-  const { data: profile } = await adminClient
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  return profile?.role as 'attendee' | 'volunteer' | 'admin' || null;
-}
-
 export default async function AdminPage() {
-  const role = await checkAdmin();
+  const { user, role } = await getUserAndRole();
 
-  if (role !== 'admin') {
+  if (!user || role !== 'admin') {
     // Return access denied page - no protected content shown
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">

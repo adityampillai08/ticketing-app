@@ -1,67 +1,14 @@
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
+import { getUserAndRole } from '@/lib/supabase-server';
 import Image from "next/image";
 import Link from "next/link";
 
 // Use Node.js runtime for full cookies() support with cacheComponents
 export const runtime = 'nodejs';
 
-// Check if user has volunteer or admin role
-async function checkScannerAccess(): Promise<{ allowed: false; role?: string } | { allowed: true; role: string }> {
-  const cookieStore = await cookies();
-
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: () => {
-          // Set cookies won't be used in this page, but required by the type
-        },
-      },
-    }
-  );
-
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { allowed: false };
-  }
-
-  // Use service role to read profiles
-  const adminClient = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    {
-      cookies: {
-        getAll: () => [],
-        setAll: () => {
-          // No-op for admin client
-        },
-      },
-    }
-  );
-
-  const { data: profile } = await adminClient
-    .from('profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  const role = (profile?.role as 'attendee' | 'volunteer' | 'admin') || null;
-
-  if (role !== 'volunteer' && role !== 'admin') {
-    return { allowed: false, role };
-  }
-
-  return { allowed: true, role };
-}
-
 export default async function ScanPage() {
-  const { allowed, role } = await checkScannerAccess();
+  const { user, role } = await getUserAndRole();
 
-  if (!allowed) {
+  if (!user || (role !== 'volunteer' && role !== 'admin')) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
         <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">

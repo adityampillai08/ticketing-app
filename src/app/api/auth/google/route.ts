@@ -11,17 +11,18 @@ export async function GET(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 
-  // Generate OAuth URL for Google
+  // Generate OAuth URL for Google - use request URL origin instead of hardcoded localhost
+  const callbackUrl = new URL('/api/auth/callback', request.url).toString();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: 'http://localhost:3000/api/auth/callback'
+      redirectTo: callbackUrl
     }
   });
 
   if (error) {
     console.error('OAuth error:', error);
-    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
+    return NextResponse.redirect(new URL('/login', request.url));
   }
 
   // Set a temporary cookie with the login type

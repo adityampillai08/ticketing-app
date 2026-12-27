@@ -31,3 +31,24 @@ export function serviceClient() {
     { auth: { autoRefreshToken: false, persistSession: false } }
   );
 }
+
+// Helper for pages and route handlers: gets the current user and their role from profiles.
+// Uses sessionClient() so cookies are properly handled (saves session for route handlers).
+// Returns { user, role } where role is 'attendee', 'volunteer', 'admin', or null if not logged in.
+export async function getUserAndRole() {
+  const supabase = await sessionClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { user: null, role: null as 'attendee' | 'volunteer' | 'admin' | null };
+  }
+
+  const supabaseService = serviceClient();
+  const { data: profile } = await supabaseService
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  return { user, role: profile?.role as 'attendee' | 'volunteer' | 'admin' || null };
+}
