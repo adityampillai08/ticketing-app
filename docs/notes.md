@@ -58,3 +58,21 @@ The test showed 309 retries because:
 
 6. **How do you prevent users from escalating their privileges by editing their profile?**
    - **Answer:** The `prevent_role_tampering()` trigger raises an exception if any attempt is made to change the `role` column in `profiles` while authenticated as a non-service user. The policy `Users can update own profile except role` allows updating other profile fields but blocks role changes.
+
+7. **Why did you need to set `cacheComponents: false` in next.config.ts?**
+   - **Answer:** Next.js's `cacheComponents` feature prerenders pages at build time, but our auth pages need to read cookies at request time to check user sessions. Disabling `cacheComponents` allows dynamic rendering where `cookies()` can be accessed during each request.
+
+8. **How do you ensure `/admin` and `/scan` pages are properly protected?**
+   - **Answer:** We use `@supabase/ssr` with `createServerClient` and set `runtime: 'nodejs'` to access cookies during server-side rendering. The page checks the user's role from the `profiles` table (via service role key) and renders either the protected content or the access denied message.
+
+## What else was considered
+
+For Phase 2 role protection, several approaches were considered:
+
+1. **Middleware-based auth** - Would have required setting up middleware to check cookies and pass role to pages. More complex but would centralize auth logic.
+
+2. **Client-side role check with redirect** - Rejected because the role cookie could be spoofed. Server-side verification is required per security rules.
+
+3. **Separate admin-only API routes** - Considered but would duplicate role check logic. Instead, we keep the check in the API route and the page.
+
+4. **Using `dynamic = 'force-dynamic'`** - Initial approach but conflicted with `cacheComponents`. Switched to `runtime = 'nodejs'` which provides the same dynamic behavior without the conflict.
