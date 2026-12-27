@@ -9,37 +9,38 @@ export const runtime = 'nodejs';
 async function getLandingData() {
   const cookieStore = await cookies();
 
-  const supabase = createServerClient(
+  // Create server client WITH cookies for user identification
+  const supabaseAuth = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.SUPABASE_SERVICE_ROLE_KEY!,
     {
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll: () => {
-          // Set cookies won't be used on landing page, but required by the type
+          // Set cookies won't be used in this function, but required by the type
         },
       },
     }
   );
 
   // Get event info
-  const { data: event } = await supabase
+  const { data: event } = await supabaseAuth
     .from('events')
     .select('id, name, venue, starts_at, capacity, price_paise, hold_seconds')
     .single();
 
   // Count seats left (CONFIRMED + unexpired HELD)
-  const { count: seatsLeft } = await supabase
+  const { count: seatsLeft } = await supabaseAuth
     .from('bookings')
     .select('id', { count: 'exact' })
     .eq('event_id', event?.id)
     .in('status', ['HELD', 'CONFIRMED']);
 
-  // Get user if logged in
-  const { data: { user } } = await supabase.auth.getUser();
+  // Get user if logged in - using auth client that reads cookies
+  const { data: { user} } = await supabaseAuth.auth.getUser();
 
-  // Get user's active booking if exists
-  const { data: activeBooking } = await supabase
+  // Get user's active booking if exists - using auth client
+  const { data: activeBooking } = await supabaseAuth
     .from('bookings')
     .select('id, seat_no, status, expires_at')
     .eq('event_id', event?.id)
@@ -146,13 +147,15 @@ export default async function HomePage() {
                 </Link>
               </div>
             ) : user ? (
-              // Logged in user, no booking
-              <Link
-                href="/login"
-                className="w-full rounded-full bg-blue-600 px-6 py-4 text-xl font-bold text-white text-center transition-colors hover:bg-blue-700"
-              >
-                Reserve Your Seat
-              </Link>
+              // Logged in user, no booking - show reserve form
+              <div className="w-full">
+                <Link
+                  href="/checkout"
+                  className="w-full rounded-full bg-blue-600 px-6 py-4 text-xl font-bold text-white text-center transition-colors hover:bg-blue-700"
+                >
+                  Reserve Your Seat
+                </Link>
+              </div>
             ) : (
               // Not logged in
               <Link

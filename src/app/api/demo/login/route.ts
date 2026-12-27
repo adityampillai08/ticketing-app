@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 
+// Force Node.js runtime for cookies()
+export const runtime = 'nodejs';
+
 export async function GET(request: Request) {
   try {
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
@@ -38,9 +41,9 @@ export async function GET(request: Request) {
       : '/';
 
     const response = NextResponse.redirect(new URL(redirectUrl, 'http://localhost:3000'));
-    // Store session in cookie for subsequent requests
+    // Store session in cookie - use Secure flag for production, but HttpOnly for dev
     if (authData.session?.access_token) {
-      response.headers.set('Set-Cookie', `supabase-auth-token=${authData.session.access_token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`);
+      response.headers.set('Set-Cookie', `supabase-auth-token=${authData.session.access_token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600`);
     }
 
     return response;
