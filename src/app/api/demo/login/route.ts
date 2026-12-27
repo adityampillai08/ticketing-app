@@ -1,54 +1,26 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { serviceClient, sessionClient } from '@/lib/supabase-server';
 
-// Force Node.js runtime for cookies()
-export const runtime = 'nodejs';
+export async function POST(request: Request) {
+  const go = (path: string) => NextResponse.redirect(new URL(path, request.url), 303);
 
-export async function GET(request: Request) {
-  try {
-    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { autoRefreshToken: false, persistSession: false }
-    });
+  if (process.env.DEMO_MODE !== 'true') return go('/login?error=demo_off');
 
-    // Sign in with the demo credentials
-    const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-      email: process.env.DEMO_STUDENT_EMAIL || 'student@demo.local',
-      password: process.env.DEMO_STUDENT_PASS || 'student123',
-    });
+  const form = await request.formData();
+  const isStudent = form.get('who') === 'student';
+  const email = isStudent ? process.env.DEMO_STUDENT_EMAIL : String(form.get('email') ?? '');
+  const password = isStudent ? process.env.DEMO_STUDENT_PASS : String(form.get('password') ?? '');
+  if (!email || !password) return go('/login?error=missing');
 
-    if (authError || !authData?.user) {
-      console.error('Demo sign in error:', authError);
-      // Redirect to login page without the error parameter for security
-      return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
-    }
+  // Signing in with the cookie client saves the session cookies
+  const supabase = await sessionClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return go('/login?error=wrong_login');
 
-    // Get the user's profile to check their role
-    const { data: profileData } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', authData.user.id)
-      .single();
+  const { data: profile } = await serviceClient()
+    .from('profiles').select('role').eq('id', data.user.id).single();
 
-    const userRole = profileData?.role || 'attendee';
-
-    // Set role cookie and redirect
-    const redirectUrl = userRole === 'admin'
-      ? '/admin'
-      : userRole === 'volunteer'
-      ? '/scan'
-      : '/';
-
-    const response = NextResponse.redirect(new URL(redirectUrl, 'http://localhost:3000'));
-    // Store session in cookie - use Secure flag for production, but HttpOnly for dev
-    if (authData.session?.access_token) {
-      response.headers.set('Set-Cookie', `supabase-auth-token=${authData.session.access_token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=3600`);
-    }
-
-    return response;
-  } catch (error) {
-    console.error('Demo callback error:', error);
-    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
-  }
+  if (profile?.role === 'admin') return go('/admin');
+  if (profile?.role === 'volunteer') return go('/scan');
+  return go('/');
 }
