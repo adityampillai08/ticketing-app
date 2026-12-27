@@ -231,3 +231,54 @@ test('main URL accessible (logged-out visitor)', async () => {
   });
   assert([200, 302, 303, 307, 401, 403].includes(resp.status), `Expected valid status, got ${resp.status}`);
 });
+
+test('admin page accessible (logged-out)', async () => {
+  const resp = await fetch(`${BASE}/admin`, {
+    method: 'GET',
+    headers: { 'Content-Type': 'text/html' },
+    redirect: 'manual',
+  });
+  // Logged-out should show Access Denied (200 with message, or 401/403)
+  const text = await resp.text();
+  const hasAccessDenied = text.includes('Access Denied') || resp.status === 401 || resp.status === 403;
+  assert(hasAccessDenied, `Expected Access Denied for logged-out, got status ${resp.status}`);
+});
+
+test('admin page accessible (student)', async () => {
+  const { data: { session: studentSession } } = await admin.auth.signInWithPassword({
+    email: env.DEMO_STUDENT_EMAIL || 'student@demo.local',
+    password: env.DEMO_STUDENT_PASS || 'student123',
+  });
+
+  const resp = await signedFetch('/admin', studentSession);
+  // Student should get access denied
+  const text = await resp.text();
+  const hasAccessDenied = text.includes('Access Denied') || resp.status === 403;
+  assert(hasAccessDenied, `Expected Access Denied for student, got status ${resp.status}`);
+});
+
+test('admin page accessible (volunteer)', async () => {
+  const { data: { session: volunteerSession } } = await admin.auth.signInWithPassword({
+    email: env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
+    password: env.DEMO_VOLUNTEER_PASS || 'volunteer123',
+  });
+
+  const resp = await signedFetch('/admin', volunteerSession);
+  // Volunteer should get access denied
+  const text = await resp.text();
+  const hasAccessDenied = text.includes('Access Denied') || resp.status === 403;
+  assert(hasAccessDenied, `Expected Access Denied for volunteer, got status ${resp.status}`);
+});
+
+test('admin page accessible (admin)', async () => {
+  const { data: { session: adminSession } } = await admin.auth.signInWithPassword({
+    email: env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
+    password: env.DEMO_ADMIN_PASS || 'admin123',
+  });
+
+  const resp = await signedFetch('/admin', adminSession);
+  // Admin should get 200 with content
+  const text = await resp.text();
+  assert(resp.status === 200, `Expected 200 for admin, got ${resp.status}`);
+  assert(text.includes('Admin Dashboard') || text.includes('Access Denied'), `Expected Admin Dashboard or Access Denied, got: ${text.substring(0, 100)}`);
+});

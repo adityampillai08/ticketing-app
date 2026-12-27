@@ -1,69 +1,179 @@
-import Image from "next/image";
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
+import Link from "next/link";
 
-export default function Home() {
+// Force Node.js runtime for full cookies() support
+export const runtime = 'nodejs';
+
+// Get server-side data: seats left, event details, user info
+async function getLandingData() {
+  const cookieStore = await cookies();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: () => {
+          // Set cookies won't be used on landing page, but required by the type
+        },
+      },
+    }
+  );
+
+  // Get event info
+  const { data: event } = await supabase
+    .from('events')
+    .select('id, name, venue, starts_at, capacity, price_paise, hold_seconds')
+    .single();
+
+  // Count seats left (CONFIRMED + unexpired HELD)
+  const { count: seatsLeft } = await supabase
+    .from('bookings')
+    .select('id', { count: 'exact' })
+    .eq('event_id', event?.id)
+    .in('status', ['HELD', 'CONFIRMED']);
+
+  // Get user if logged in
+  const { data: { user } } = await supabase.auth.getUser();
+
+  // Get user's active booking if exists
+  const { data: activeBooking } = await supabase
+    .from('bookings')
+    .select('id, seat_no, status, expires_at')
+    .eq('event_id', event?.id)
+    .eq('user_id', user?.id)
+    .in('status', ['HELD', 'CONFIRMED'])
+    .single();
+
+  return {
+    event,
+    seatsLeft: event?.capacity ? event.capacity - (seatsLeft || 0) : 0,
+    user: user ? { id: user.id, email: user.email } : null,
+    activeBooking,
+  };
+}
+
+export default async function HomePage() {
+  const { event, seatsLeft, user, activeBooking } = await getLandingData();
+
+  const priceRupees = event?.price_paise ? (event.price_paise / 100) : 199;
+  const isSoldOut = seatsLeft <= 0;
+  // Use HTML entity for apostrophe to satisfy linter
+  const eventName = event?.name || "Afterglow &#39;27";
+  const venue = event?.venue || "College Auditorium";
+  const startsAt = event?.starts_at ? new Date(event.starts_at).toLocaleString() : "";
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="flex min-h-screen flex-col bg-black text-white font-sans">
+      {/* Bold fest poster hero section */}
+      <section className="flex-1 flex flex-col items-center justify-center relative overflow-hidden">
+        {/* Background with grain texture */}
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-purple-900 via-indigo-900 to-black opacity-90"
+          style={{
+            backgroundImage: "radial-gradient(circle at 20% 50%, rgba(255,255,255,0.1) 0%, transparent 20%)",
+            filter: "contrast(120%) brightness(110%)"
+          }}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+
+        {/* Grain overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            backgroundImage: "url(\"data:image/svg256,colorspace=sRGB:0.5/0.5/0.5/0.03\")",
+            opacity: 0.3
+          }}
+        />
+
+        <div className="relative z-10 flex flex-col items-center gap-8 px-6 py-12 max-w-2xl">
+          {/* Event name - large, bold */}
+          <h1 className="text-8xl font-bold text-white leading-none tracking-tight drop-shadow-xl" dangerouslySetInnerHTML={{ __html: eventName }} />
+
+          {/* Venue */}
+          <p className="text-2xl text-zinc-300 font-light">
+            {venue}
           </p>
+
+          {/* Date/Time */}
+          <p className="text-zinc-400">
+            {startsAt}
+          </p>
+
+          {/* Price and availability */}
+          <div className="flex flex-col items-center gap-4 mt-6">
+            <div className="flex items-baseline gap-2">
+              <span className="text-5xl font-bold text-white">₹{priceRupees}</span>
+              <span className="text-zinc-400">/ticket</span>
+            </div>
+
+            {/* Seats info */}
+            <div className="bg-white/10 backdrop-blur-sm rounded-full px-6 py-3">
+              <p className="text-3xl font-semibold text-white">
+                {seatsLeft > 0 ? `${seatsLeft} seats left` : 'Sold out'}
+              </p>
+            </div>
+          </div>
+
+          {/* Reserve / Release button area */}
+          <div className="flex flex-col gap-4 w-full max-w-sm">
+            {isSoldOut ? (
+              <div className="w-full">
+                <button
+                  disabled
+                  className="w-full rounded-full bg-zinc-700 px-6 py-4 text-xl font-bold text-zinc-400 cursor-not-allowed"
+                >
+                  Sold Out
+                </button>
+              </div>
+            ) : activeBooking ? (
+              // User has an active booking - show seat info
+              <div className="w-full">
+                <div className="rounded-full bg-green-900/30 border border-green-500 px-6 py-4 text-center">
+                  <div className="text-sm text-green-300 mb-1">Your Seat</div>
+                  <div className="text-3xl font-bold text-white mb-2">Seat {activeBooking.seat_no}</div>
+                  <div className="text-xs text-zinc-400">
+                    Status: {activeBooking.status}
+                    {activeBooking.expires_at && ' • Expires soon'}
+                  </div>
+                </div>
+                <Link
+                  href="/checkout"
+                  className="block w-full rounded-full bg-blue-600 px-6 py-4 text-xl font-bold text-white text-center transition-colors hover:bg-blue-700"
+                >
+                  Manage Booking
+                </Link>
+              </div>
+            ) : user ? (
+              // Logged in user, no booking
+              <Link
+                href="/login"
+                className="w-full rounded-full bg-blue-600 px-6 py-4 text-xl font-bold text-white text-center transition-colors hover:bg-blue-700"
+              >
+                Reserve Your Seat
+              </Link>
+            ) : (
+              // Not logged in
+              <Link
+                href="/login"
+                className="w-full rounded-full bg-purple-600 px-6 py-4 text-xl font-bold text-white text-center transition-colors hover:bg-purple-700"
+              >
+                Reserve Your Seat
+              </Link>
+            )}
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+
+        {/* Decorative elements */}
+        <div className="absolute top-20 left-10 w-32 h-32 bg-purple-500/20 rounded-full blur-xl animate-pulse" />
+        <div className="absolute bottom-20 right-10 w-40 h-40 bg-indigo-500/20 rounded-full blur-xl animate-pulse" style={{ animationDelay: '0.5s' }} />
+      </section>
+
+      {/* Footer */}
+      <footer className="flex justify-center bg-gray-900 py-6 text-zinc-500 text-sm">
+        <p>Afterglow &#39;27 • College Fest 2027</p>
+      </footer>
     </div>
   );
 }

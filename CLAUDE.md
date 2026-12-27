@@ -49,5 +49,6 @@ Keep a "Progress" section at the bottom of this file with the finished phases an
 
 - Phase 0 (setup and deploy): open. Vercel deployment not confirmed.
 - Phase 1 (schema, reserve_seat, concurrency test): complete.
-- Phase 2 (login and roles): in progress. Left: tests for the /admin page, Google login test, migration 002 and seed on the main project.
-- Phase 3 onwards: not started.
+- Phase 2 (login and roles): in progress. Left: Google login test, migration 002 and seed on the main project.
+- Phase 3 (landing page, reserve, countdown, release, sold out): complete.
+- Phase 4 onwards: not started.

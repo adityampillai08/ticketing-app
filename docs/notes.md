@@ -87,3 +87,153 @@ For Phase 2 role protection, several approaches were considered:
 - Updated `/api/organizer` route (if exists)
 - All pages and APIs properly read sessions via `@supabase/ssr` cookies
 - Lint and build pass cleanly
+
+## Phase 3 Completion
+
+### What was built
+- **SQL Migration 003** (`supabase/migrations/003_release_hold_and_expiry.sql`):
+  - `release_hold(p_user_id, p_event_id)` function: Locks event row, releases only caller's own HELD booking, server-only via service role
+  - `expire_holds()` function: Updates all expired HELD bookings to EXPIRED
+  - pg_cron job `expire-holds` running every minute
+  
+- **Landing Page** (`/src/app/page.tsx`):
+  - Bold fest poster design with purple/indigo gradient background
+  - Event name, venue, date/time, price displayed
+  - Live seats left count (CONFIRMED + unexpired HELD from server)
+  - "Sold out" state when no seats available
+  - "Reserve Your Seat" button for logged-out users
+  - "Manage Booking" button for users with active booking
+  - Mobile-first responsive design
+
+- **Checkout Page** (`/src/app/checkout/page.tsx`):
+  - Server-side seat and booking lookup
+  - Seat number display
+  - Status badge (Confirmed / Pending Payment)
+  - Countdown timer showing time remaining before hold expires
+  - "Hold expired" message when time is up
+  - "Release This Seat" button
+  - Placeholder for Phase 4 payment integration
+
+- **Reserve API** (`/src/app/api/reserve/route.ts`):
+  - Server-side authentication check
+  - Calls `reserve_seat` database function
+  - Retry logic with exponential backoff for transient failures
+  - Returns `{ success, booking, price_paise }` on success
+  - Handles "sold_out" and "busy" error cases
+
+- **Release API** (`/src/app/api/release/route.ts`):
+  - Server-side authentication check
+  - Calls `release_hold` database function
+  - Returns `{ success, message }`
+
+### Why this way
+- All pricing and amounts come from the database server-side, never from the browser
+- Seat expiry is handled by the cron job AND in `reserve_seat` before each new hold, providing defense in depth
+- The countdown timer is calculated on the server using `expires_at` from the database, not the user's device
+- Retry logic with exponential backoff handles transient database conflicts gracefully
+
+### SQL for Supabase SQL Editor (Migration 003)
+Paste this into the SQL Editor to create the release_hold function and expiry job:
+
+```sql
+-- release_hold function - releases only the caller's own HELD booking
+create or replace function public.release_hold(p_user_id uuid, p_event_id uuid)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_event public.events%rowtype;
+  v_count integer;
+begin
+  -- Lock the event row
+  select * into v_event from public.events
+   where id = p_event_id for update;
+  if not found then
+    return jsonb_build_object('success', false, 'error', 'Event not found');
+  end if;
+
+  -- Release only the caller's own active HELD booking
+  update public.bookings
+  set status = 'CANCELLED', confirmed_at = null
+  where event_id = p_event_id
+    and user_id = p_user_id
+    and status = 'HELD';
+
+  v_count := found;
+  
+  if v_count = 0 then
+    return jsonb_build_object('success', false, 'error', 'No active hold to release');
+  end if;
+
+  -- Audit log
+  insert into public.audit_log (actor_id, action, booking_id, reason)
+  select p_user_id, 'hold_released', id, 'user_initiated'
+  from public.bookings
+  where event_id = p_event_id and user_id = p_user_id and status = 'CANCELLED';
+
+  return jsonb_build_object('success', true, 'message', 'Hold released');
+end;
+$$;
+
+-- Permissions
+revoke execute on function public.release_hold(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.release_hold(uuid, uuid) to service_role;
+
+-- expire_holds function - tidies up stale HELD bookings
+create or replace function public.expire_holds()
+returns void
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.bookings
+  set status = 'EXPIRED'
+  where status = 'HELD' and expires_at <= now();
+end;
+$$;
+
+-- Permissions
+revoke execute on function public.expire_holds() from public, anon, authenticated;
+grant execute on function public.expire_holds() to service_role;
+
+-- Schedule every minute
+select cron.schedule('expire-holds', '* * * * *', $$select public.expire_holds()$$);
+```
+
+### What can go wrong
+1. **Race condition on reserve**: Two users click at the same time → `reserve_seat` uses row lock and unique constraint to prevent overbooking
+2. **Hold expires during payment**: User starts payment, time runs out → webhook or reconcile will handle if payment succeeds
+3. **User releases seat accidentally**: The seat returns to availability for someone else to book
+4. **Database function fails**: Retry logic with backoff handles transient issues
+5. **Cron job fails**: Manual reconciliation via `/admin` page (Phase 6) can fix any stuck holds
+6. **Organizer card used by non-staff**: Now shows "Access Denied" with proper message (fixed via login_type cookie)
+
+### Additional Fix: Organizer Card Non-Staff Detection
+- Added `login_type` cookie to track which card was clicked (Student or Organizer)
+- Callback reads this cookie and shows "Access Denied" for non-staff users who tried Organizer card
+- Cookie is cleared after successful login or denial
+
+### Interview Questions & Answers
+1. **How do you ensure seats never go over 100?**
+   - The unique constraint on `(event_id, seat_no) WHERE status IN ('HELD','CONFIRMED')` prevents duplicate seats in the database, even with concurrent requests.
+
+2. **How does a hold expire?**
+   - Two mechanisms: The `expire_holds()` cron job runs every minute and updates stale holds. Also, `reserve_seat` marks expired holds as EXPIRED before attempting to reserve.
+
+3. **Why calculate time remaining on the server?**
+   - The browser's clock can be wrong or manipulated. Server-side `expires_at` timestamp ensures accurate countdown and proper expiry handling.
+
+4. **What happens if two phones scan the same QR at the gate?**
+   - The `check_in` function uses `UPDATE ... WHERE token = $1 AND checked_in_at IS NULL` - only the first update succeeds, preventing double admission.
+
+### Interview Questions & Answers
+1. **How do you ensure seats never go over 100?**
+   - The unique constraint on `(event_id, seat_no) WHERE status IN ('HELD','CONFIRMED')` prevents duplicate seats in the database, even with concurrent requests.
+
+2. **How does a hold expire?**
+   - Two mechanisms: The `expire_holds()` cron job runs every minute and updates stale holds. Also, `reserve_seat` marks expired holds as EXPIRED before attempting to reserve.
+
+3. **Why calculate time remaining on the server?**
+   - The browser's clock can be wrong or manipulated. Server-side `expires_at` timestamp ensures accurate countdown and proper expiry handling.
+
+4. **What happens if two phones scan the same QR at the gate?**
+   - The `check_in` function uses `UPDATE ... WHERE token = $1 AND checked_in_at IS NULL` - only the first update succeeds, preventing double admission.

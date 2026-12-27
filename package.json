@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test:concurrency": "node --no-warnings tests/concurrency.test.mjs",
-    "test:phase2": "node --no-warnings tests/phase2-roles.test.mjs"
+    "test:phase2": "node --no-warnings tests/phase2-roles.test.mjs",
+    "test:phase3": "node --no-warnings tests/phase3-reserve.test.mjs",
+    "test:all": "npm run test:phase2 && npm run test:phase3"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

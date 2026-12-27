@@ -24,5 +24,13 @@ export async function GET(request: Request) {
     return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
   }
 
-  return NextResponse.redirect(data?.url || '/login');
+  // Set a temporary cookie with the login type
+  const response = NextResponse.redirect(data?.url || '/login');
+  response.cookies.set('login_type', type, {
+    maxAge: 120, // 2 minutes
+    httpOnly: true,
+    sameSite: 'lax'
+  });
+
+  return response;
 }
