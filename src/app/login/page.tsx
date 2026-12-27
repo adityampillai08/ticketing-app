@@ -42,12 +42,39 @@ export default function LoginPage() {
             <p className="text-xs text-orange-700 dark:text-orange-300">
               Use demo credentials to test without Google sign-in
             </p>
+            {/* Demo student login */}
             <Link
               href="/api/demo/login"
               className="w-full rounded-md bg-orange-600 px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-orange-700"
             >
               Continue as demo student
             </Link>
+            {/* Demo volunteer/admin login form */}
+            <div className="mt-3 border-t border-orange-400 pt-2">
+              <p className="mb-2 text-xs text-orange-700 dark:text-orange-300">Or enter credentials:</p>
+              <form action="/api/demo/login" method="get" className="flex flex-col gap-2">
+                <input
+                  type="email"
+                  name="email"
+                  placeholder="email"
+                  required
+                  className="rounded border border-orange-300 bg-white px-3 py-1 text-sm dark:bg-gray-800 dark:text-white"
+                />
+                <input
+                  type="password"
+                  name="password"
+                  placeholder="password"
+                  required
+                  className="rounded border border-orange-300 bg-white px-3 py-1 text-sm dark:bg-gray-800 dark:text-white"
+                />
+                <button
+                  type="submit"
+                  className="rounded bg-orange-600 px-3 py-1 text-xs font-medium hover:bg-orange-700"
+                >
+                  Login as volunteer/admin
+                </button>
+              </form>
+            </div>
           </div>
         </div>
 
