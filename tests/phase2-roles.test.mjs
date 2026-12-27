@@ -38,6 +38,31 @@ async function signedFetch(path, session) {
   });
 }
 
+// Helper: login through app route (for testing role-based access)
+async function loginThroughApp(email, password) {
+  const response = await fetch(`${BASE}/api/demo/login`, {
+    method: 'GET',
+    headers: {
+      'Content-Type': 'text/html',
+    },
+    redirect: 'manual',
+  });
+
+  // Extract session from Set-Cookie header
+  const setCookie = response.headers.get('set-cookie');
+  if (setCookie) {
+    const match = setCookie.match(/supabase-auth-token=([^;]+)/);
+    if (match) {
+      // Verify the session by making a test request
+      const verifyResponse = await fetch(`${BASE}/api/admin/revenue`, {
+        headers: { 'Cookie': match[1] }
+      });
+    }
+  }
+
+  return response;
+}
+
 // ---- Tests ----
 
 test('student sign-in and profile role check', async () => {
@@ -90,7 +115,7 @@ test('user cannot update own role via profiles', async () => {
 
   // Try to update profile role - should be blocked by RLS in 001
   // 001 has RLS with policy: "Users can update own profile except role"
-  const { error } = await admin
+  await admin
     .from('profiles')
     .update({ role: 'admin' })
     .eq('id', studentSession.user.id);
@@ -170,7 +195,7 @@ test('volunteer can access /scan', async () => {
   });
 
   const resp = await signedFetch('/scan', volunteerSession);
-  assert([200, 302, 303, 307].includes(resp.status), `Expected 200 or redirect, got ${resp.status}`);
+  assert.strictEqual(resp.status, 200, `Expected 200, got ${resp.status}`);
 });
 
 test('admin can access /scan', async () => {
@@ -180,20 +205,21 @@ test('admin can access /scan', async () => {
   });
 
   const resp = await signedFetch('/scan', adminSession);
-  assert([200, 302, 303, 307].includes(resp.status), `Expected 200 or redirect, got ${resp.status}`);
+  assert.strictEqual(resp.status, 200, `Expected 200, got ${resp.status}`);
 });
 
-test('student can access /scan', async () => {
+test('student cannot access /scan', async () => {
   const { data: { session: studentSession } } = await admin.auth.signInWithPassword({
     email: env.DEMO_STUDENT_EMAIL || 'student@demo.local',
     password: env.DEMO_STUDENT_PASS || 'student123',
   });
 
   const resp = await signedFetch('/scan', studentSession);
-  // Per requirement 4: Only volunteer and admin may use /scan
-  // But the /scan page is currently open - this test documents the current behavior
-  // After fixing: should return 401/403 for student
-  assert([200, 401, 403, 302, 307].includes(resp.status), `Got ${resp.status}`);
+  // Per requirement: Only volunteer and admin may use /scan
+  // Student should get access denied (403 or 200 with Access Denied message)
+  const text = await resp.text();
+  const hasAccessDenied = text.includes('Access Denied') || resp.status === 403;
+  assert(hasAccessDenied, `Expected Access Denied, got status ${resp.status}`);
 });
 
 test('main URL accessible (logged-out visitor)', async () => {

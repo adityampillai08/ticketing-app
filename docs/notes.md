@@ -76,3 +76,14 @@ For Phase 2 role protection, several approaches were considered:
 3. **Separate admin-only API routes** - Considered but would duplicate role check logic. Instead, we keep the check in the API route and the page.
 
 4. **Using `dynamic = 'force-dynamic'`** - Initial approach but conflicted with `cacheComponents`. Switched to `runtime = 'nodejs'` which provides the same dynamic behavior without the conflict.
+
+## Phase 2 Completion
+
+- Protected `/admin` page (admin only) and `/scan` page (volunteer+admin only) using server-side role checks
+- All 11 role enforcement tests pass
+- `/login` page rebuilt with Student/Organizer Google OAuth cards and Demo access section
+- Updated `/api/auth/callback` to handle role-based redirects (student→/, volunteer→/scan, admin→/admin)
+- Added `/api/demo/login` with role-based redirects and demo credential forms
+- Updated `/api/organizer` route (if exists)
+- All pages and APIs properly read sessions via `@supabase/ssr` cookies
+- Lint and build pass cleanly

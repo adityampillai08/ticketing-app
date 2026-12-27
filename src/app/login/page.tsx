@@ -1,75 +1,58 @@
 import Image from "next/image";
 import Link from "next/link";
 
+// Force Node.js runtime for cookie access
+export const runtime = 'nodejs';
+
 export default function LoginPage() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-12 w-[140px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={140}
-          height={24}
-          priority
-        />
-        <div className="flex flex-col items-center gap-8 w-full">
-          {/* Student Card */}
-          <div
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-5 text-white transition-colors hover:bg-blue-700"
-          >
-            <Image
-              className="dark:invert h-[20px] w-6"
-              src="/student.svg"
-              alt="Student"
-              width={20}
-              height={20}
-            />
-            <span>Student</span>
-          </div>
+        {/* Event Name */}
+        <h1 className="text-4xl font-bold text-center sm:text-left">
+          Afterglow&apos;27
+        </h1>
 
-          {/* Organizer Card */}
-          <div
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 text-white transition-colors hover:bg-green-700"
+        {/* Login Cards */}
+        <div className="flex w-full max-w-md flex-col gap-4">
+          {/* Student Card - continues to Google OAuth */}
+          <Link
+            href="/api/auth/google?type=student"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-blue-600 px-5 py-3 text-white transition-colors hover:bg-blue-700"
           >
-            <Image
-              className="dark:invert h-[20px] w-6"
-              src="/organizer.svg"
-              alt="Organizer"
-              width={20}
-              height={20}
-            />
-            <span>Organizer</span>
-          </div>
+            <span className="text-xl">🎓</span>
+            <span className="text-lg font-medium">Student</span>
+          </Link>
+
+          {/* Organizer Card - continues to Google OAuth */}
+          <Link
+            href="/api/auth/google?type=organizer"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-green-600 px-5 py-3 text-white transition-colors hover:bg-green-700"
+          >
+            <span className="text-xl">🌟</span>
+            <span className="text-lg font-medium">Organizer</span>
+          </Link>
 
           {/* Demo Access Section */}
-          <div className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-orange-500 px-5 text-white transition-colors hover:bg-orange-600" title="Demo Access">
-            <Image
-              className="dark:invert h-[20px] w-6"
-              src="/demo.svg"
-              alt="Demo"
-              width={20}
-              height={20}
-            />
-            <span>Demo</span>
+          <div className="flex flex-col gap-2 rounded-lg border border-orange-300 bg-orange-50 px-5 py-3 dark:bg-orange-900/20">
+            <div className="flex items-center justify-center gap-2">
+              <span className="text-xl">🎫</span>
+              <span className="font-medium text-orange-800 dark:text-orange-200">Demo Access</span>
+            </div>
+            <p className="text-xs text-orange-700 dark:text-orange-300">
+              Use demo credentials to test without Google sign-in
+            </p>
+            <Link
+              href="/api/demo/login"
+              className="w-full rounded-md bg-orange-600 px-4 py-2 text-center text-sm font-medium text-white transition-colors hover:bg-orange-700"
+            >
+              Continue as demo student
+            </Link>
           </div>
         </div>
 
-        <div className="flex flex-col items-center gap-4 text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="text-center text-sm text-zinc-600 dark:text-zinc-400">
           <p>By continuing, you agree to our terms of service.</p>
-          <a
-            href="/api/auth/callback"
-            className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"
-          >
-            Continue with Google
-          </a>
-          <span>|</span>
-          <a
-            href="/demo/login"
-            className="font-medium underline underline-offset-2 hover:text-orange-400 dark:hover:text-orange-300"
-          >
-            Continue as demo
-          </a>
         </div>
       </main>
     </div>
