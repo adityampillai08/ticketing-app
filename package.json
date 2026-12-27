@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "test:concurrency": "node --no-warnings tests/concurrency.test.mjs",
-"test:phase2": "node --no-warnings tests/phase2-roles.test.mjs"
+    "test:phase2": "node --no-warnings tests/phase2-roles.test.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "next": "16.5.3",
     "react": "19.3.1",

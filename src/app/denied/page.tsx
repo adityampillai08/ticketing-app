@@ -18,7 +18,7 @@ export default function DeniedPage() {
             Access Denied
           </h1>
           <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            You don't have permission to access this page. Only admins can view this page.
+            You don&#39;t have permission to access this page. Only admins can view this page.
           </p>
           <div className="flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400">
             <Link

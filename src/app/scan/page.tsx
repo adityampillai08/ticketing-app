@@ -1,7 +1,78 @@
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
 import Image from "next/image";
 import Link from "next/link";
 
-export default function ScanPage() {
+// Use Node.js runtime for full cookies() support with cacheComponents
+export const runtime = 'nodejs';
+
+// Check if user has volunteer or admin role
+async function checkScannerAccess(): Promise<{ allowed: false; role?: string } | { allowed: true; role: string }> {
+  const cookieStore = await cookies();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: () => {
+          // Set cookies won't be used in this page, but required by the type
+        },
+      },
+    }
+  );
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { allowed: false };
+  }
+
+  // Use service role to read profiles
+  const adminClient = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      cookies: {
+        getAll: () => [],
+        setAll: () => {
+          // No-op for admin client
+        },
+      },
+    }
+  );
+
+  const { data: profile } = await adminClient
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  const role = (profile?.role as 'attendee' | 'volunteer' | 'admin') || null;
+
+  if (role !== 'volunteer' && role !== 'admin') {
+    return { allowed: false, role };
+  }
+
+  return { allowed: true, role };
+}
+
+export default async function ScanPage() {
+  const { allowed, role } = await checkScannerAccess();
+
+  if (!allowed) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
+        <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+          <h1 className="text-3xl font-bold text-red-600">Access Denied</h1>
+          <p>You need volunteer or admin role to use gate check-in. Your current role: {role ?? 'None'}</p>
+          <Link href="/login" className="underline">Go to Login</Link>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
@@ -38,16 +109,10 @@ export default function ScanPage() {
           </div>
           <div className="flex flex-col gap-4 text-sm text-zinc-600 dark:text-zinc-400 mt-6">
             <Link
-              href="/"
+              href="/login"
               className="font-medium underline underline-offset-2 hover:text-blue-600 dark:hover:text-blue-400"
             >
               ← Back to home
-            </Link>
-            <Link
-              href="/admin"
-              className="font-medium underline underline-offset-2 hover:text-red-600 dark:hover:text-red-400"
-            >
-              Admin Dashboard
             </Link>
           </div>
         </div>

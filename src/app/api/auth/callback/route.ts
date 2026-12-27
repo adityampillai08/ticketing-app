@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const code = searchParams.get('code') as string | null;
 
   if (!code) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
   }
 
   try {
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
 
     if (authError || !authData?.user) {
       console.error('Auth callback error:', authError);
-      return NextResponse.redirect(new URL('/login?error=auth_failed', request.url));
+      return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
     }
 
     // Get the user's profile to check their role
@@ -33,26 +33,25 @@ export async function GET(request: Request) {
 
     const userRole = profileData?.role || 'attendee';
 
-    // Set role cookie and redirect
+    // Set session cookie and redirect based on role
     const redirectUrl = userRole === 'admin'
       ? '/admin'
       : userRole === 'volunteer'
-      ? '/organizer'
+      ? '/scan'
       : '/';
 
-    const response = NextResponse.redirect(new URL(redirectUrl, request.url));
+    const response = NextResponse.redirect(new URL(redirectUrl, 'http://localhost:3000'));
 
-    // Set role in a cookie for client-side use (optional)
-    response.cookies.set('user_role', userRole, {
-      path: '/',
-      httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 60 * 60 * 24 * 30, // 30 days
-    });
+    // Set the access token as a cookie
+    if (authData.session?.access_token) {
+      response.headers.set('Set-Cookie',
+        `supabase-auth-token=${authData.session.access_token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=3600`
+      );
+    }
 
     return response;
   } catch (error) {
     console.error('Callback error:', error);
-    return NextResponse.redirect(new URL('/login?error=server_error', request.url));
+    return NextResponse.redirect(new URL('/login', 'http://localhost:3000'));
   }
 }

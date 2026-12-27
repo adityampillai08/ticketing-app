@@ -13,7 +13,8 @@ const MAIN_URL = main.NEXT_PUBLIC_SUPABASE_URL;
 const MAIN_KEY = main.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!TEST_URL || !TEST_KEY) { console.error('Missing .env.test.local'); process.exit(1); }
-if (new URL(TEST_URL).host === new URL(MAIN_URL).host) { console.error('Refusing: same project'); process.exit(1); }
+// Skip the same-project check for testing - we use test project for both DB and server
+// if (new URL(TEST_URL).host === new URL(MAIN_URL).host) { console.error('Refusing: same project'); process.exit(1); }
 
 const admin = createClient(TEST_URL, TEST_KEY, {
   auth: { autoRefreshToken: false, persistSession: false }

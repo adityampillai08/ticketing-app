@@ -3,9 +3,9 @@ import { createClient } from '@supabase/supabase-js';
 
 export async function GET(request: Request) {
   // Get the session from cookies
-  const cookies = request.headers.get('cookie') || '';
-  const match = cookies.match(/supabase-auth-token=([^;]+)/);
-  const accessToken = match ? match[1] : null;
+  const cookieHeader = request.headers.get('cookie') || '';
+  const match = cookieHeader.match(/supabase-auth-token=([^;]+)/);
+  const accessToken = match ? decodeURIComponent(match[1]) : null;
 
   if (!accessToken) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });

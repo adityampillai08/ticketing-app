@@ -1,9 +1,73 @@
+import { createServerClient } from '@supabase/ssr';
+import { cookies } from 'next/headers';
 import Image from "next/image";
 import Link from "next/link";
 
-// Admin page - role checking should happen in middleware or layout
-// For testing purposes, this renders the admin dashboard
-export default function AdminPage() {
+// Use Node.js runtime for full cookies() support with cacheComponents
+export const runtime = 'nodejs';
+
+// Check if user has admin role
+async function checkAdmin(): Promise<'attendee' | 'volunteer' | 'admin' | null> {
+  const cookieStore = await cookies();
+
+  const supabase = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      cookies: {
+        getAll: () => cookieStore.getAll(),
+        setAll: () => {
+          // Set cookies won't be used in this page, but required by the type
+        },
+      },
+    }
+  );
+
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return null;
+  }
+
+  // Use service role to read profiles
+  const adminClient = createServerClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY!,
+    {
+      cookies: {
+        getAll: () => [],
+        setAll: () => {
+          // No-op for admin client
+        },
+      },
+    }
+  );
+
+  const { data: profile } = await adminClient
+    .from('profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+
+  return profile?.role as 'attendee' | 'volunteer' | 'admin' || null;
+}
+
+export default async function AdminPage() {
+  const role = await checkAdmin();
+
+  if (role !== 'admin') {
+    // Return access denied page - no protected content shown
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
+        <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
+          <h1 className="text-3xl font-bold text-red-600">Access Denied</h1>
+          <p>You need admin role. Your current role: {role ?? 'None'}</p>
+          <Link href="/login" className="underline">Go to Login</Link>
+        </main>
+      </div>
+    );
+  }
+
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-zinc-50 font-sans dark:bg-black dark:text-white">
       <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
