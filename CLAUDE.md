@@ -18,7 +18,7 @@ Next.js (App Router), TypeScript, Tailwind, Supabase (Postgres and Auth), Razorp
 - Payment handling and webhooks are safe to run twice.
 - `SUPABASE_SERVICE_ROLE_KEY`, `RAZORPAY_KEY_SECRET` and the webhook secret stay server-side and out of git. Keep `.env.example` current.
 - Every API route checks login and role on the server.
-- Students and organizers have separate login cards, both using Google. The role comes from the `staff` table, never from which card was used.
+- Students and organizers have separate login cards, both using Google. The role comes from `profiles.role`, set from the `staff_emails` list, never from which card was used.
 - This is a website, not a native app. Build phone screens first and check desktop too.
 - Only Razorpay test keys (`rzp_test_`).
 - Demo tools work only for admins and only when `DEMO_MODE=true`, checked on the server.
@@ -47,7 +47,7 @@ Keep a "Progress" section at the bottom of this file with the finished phases an
 
 ## Progress
 
-- **Phase 0 (Setup & Deploy)**: Completed. Next.js app initialized, git repository set up and pushed to GitHub, project documentation created, build verified, and phase notes added.
-- **Phase 1 (Schema, Constraints, reserve_seat, concurrency test)**: Completed. SQL migration with tables and constraints (removed duplicate staff table, kept staff_emails), reserve_seat function created, concurrency test script written and verified on test project (100 holds, 400 sold out, 309 retries safe).
-- **Phase 2 (Two-card Google login, staff list, demo accounts, roles)**: Completed. `/login` page with Student and Organizer auth cards; role sync via `handle_new_user()` trigger in `supabase/migrations/002_auth_and_roles.sql`; `/api/auth/callback`, `/api/demo/login`, `/api/organizer` routes; `@supabase/ssr` used for server-side role checks; `/admin` (admin only) and `/scan` (volunteer+admin only) pages protected; all 11 role enforcement tests pass; `/denied` page for access denied; lint and build pass.
-- **Phase 3 (Razorpay payment, email tickets, waitlist)**: Not started.
+- Phase 0 (setup and deploy): open. Vercel deployment not confirmed.
+- Phase 1 (schema, reserve_seat, concurrency test): complete.
+- Phase 2 (login and roles): in progress. Left: tests for the /admin page, Google login test, migration 002 and seed on the main project.
+- Phase 3 onwards: not started.
