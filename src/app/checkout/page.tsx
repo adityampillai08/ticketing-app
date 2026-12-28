@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
-import Countdown from './countdown';
 
 async function getBooking(userId: string) {
   const { data, error } = await serviceClient()
@@ -28,7 +27,7 @@ export default async function CheckoutPage() {
   const booking = await getBooking(user.id);
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-6 py-12 text-center">
+    <main className="mx-auto flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-8 text-center">
       {!booking ? (
         <>
           <h1 className="text-2xl font-bold">No active hold</h1>
@@ -42,9 +41,9 @@ export default async function CheckoutPage() {
           <p className="text-xl">₹{booking.event.price_paise / 100}</p>
           {booking.status === 'HELD' ? (
             <>
-              <Countdown seconds={booking.secondsLeft} />
+              <p className="text-lg mb-4">Held for {Math.floor(booking.secondsLeft / 60)}:{String(booking.secondsLeft % 60).padStart(2, '0')}</p>
               <form action="/api/release" method="post">
-                <button type="submit" className="w-full rounded-full border px-5 py-3">
+                <button type="submit" className="mt-4 w-full rounded bg-orange-600 px-4 py-2 text-sm font-medium text-white">
                   Release this seat
                 </button>
               </form>
