@@ -1,37 +1,24 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
+import { cookies } from 'next/headers';
+import { sessionClient } from '@/lib/supabase-server';
 
 export async function GET(request: Request) {
-  const url = new URL(request.url);
-  const type = url.searchParams.get('type') || 'student';
+  const type = new URL(request.url).searchParams.get('type') === 'organizer' ? 'organizer' : 'student';
 
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
+  // Remember which card was clicked, only to choose a message later
+  const cookieStore = await cookies();
+  cookieStore.set('login_type', type, { httpOnly: true, sameSite: 'lax', path: '/', maxAge: 600 });
 
-  // Generate OAuth URL for Google - use request URL origin instead of hardcoded localhost
-  const callbackUrl = new URL('/api/auth/callback', request.url).toString();
+  const supabase = await sessionClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: {
-      redirectTo: callbackUrl
-    }
+    options: { redirectTo: new URL('/api/auth/callback', request.url).toString() },
   });
 
-  if (error) {
-    console.error('OAuth error:', error);
+  if (error || !data.url) {
+    console.error('Google sign-in could not start:', error?.message);
     return NextResponse.redirect(new URL('/login', request.url));
   }
-
-  // Set a temporary cookie with the login type
-  const response = NextResponse.redirect(data?.url || '/login');
-  response.cookies.set('login_type', type, {
-    maxAge: 120, // 2 minutes
-    httpOnly: true,
-    sameSite: 'lax'
-  });
-
-  return response;
+  // Send the browser to Google
+  return NextResponse.redirect(data.url);
 }
