@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
 
 const EVENT_ID = '00000000-0000-0000-0000-000000000001';
@@ -72,6 +73,12 @@ export default async function HomePage({
         ) : (
           <a href="/login" className={button}>Log in to reserve</a>
         )}
+      </div>
+
+      <div className="text-sm text-purple-200">
+        <Link href="/privacy" className="underline underline-offset-2 hover:text-purple-100">
+          Privacy Policy
+        </Link>
       </div>
     </main>
   );
