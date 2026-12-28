@@ -14,8 +14,6 @@ const MAIN_KEY = main.SUPABASE_SERVICE_ROLE_KEY;
 
 if (!TEST_URL || !TEST_KEY) { console.error('Missing .env.test.local'); process.exit(1); }
 if (new URL(TEST_URL).host === new URL(MAIN_URL).host) { console.error('Refusing: same project'); process.exit(1); }
-// Skip the same-project check for testing - we use test project for both DB and server
-// if (new URL(TEST_URL).host === new URL(MAIN_URL).host) { console.error('Refusing: same project'); process.exit(1); }
 
 const admin = createClient(TEST_URL, TEST_KEY, {
   auth: { autoRefreshToken: false, persistSession: false }
@@ -23,45 +21,51 @@ const admin = createClient(TEST_URL, TEST_KEY, {
 
 const BASE = 'http://localhost:3000';
 
-// Helper: make request with session cookies
-async function signedFetch(path, session) {
-  const url = new URL(path, BASE);
-  const headers = {};
+// Helper: login through app route (for testing role-based access)
+// Logs in via POST /api/demo/login and returns all cookies
+async function loginAndGetCookies(email, password) {
+  const response = await fetch(`${BASE}/api/demo/login`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: new URLSearchParams({ email, password }),
+    redirect: 'manual',
+  });
 
-  if (session?.access_token) {
-    headers['Cookie'] = `supabase-auth-token=${session.access_token}`;
+  // Get all Set-Cookie headers
+  const setCookies = response.headers.getSetCookie ? response.headers.getSetCookie() : [];
+
+  if (setCookies.length === 0) {
+    throw new Error('No session cookies returned from login');
+  }
+
+  // Build Cookie header with all cookies
+  const cookies = setCookies.map(c => {
+    // Extract name=value from cookie string (ignore attributes like Path, Expires, etc.)
+    const match = c.match(/^([^=]+)=([^;]+)/);
+    return match ? `${match[1]}=${match[2]}` : c;
+  }).join('; ');
+
+  return { cookies, status: response.status, location: response.headers.get('location') };
+}
+
+// Helper: make request with session cookies
+async function signedFetch(path, cookies) {
+  const url = new URL(path, BASE);
+  const headers = {
+    'Content-Type': 'text/html',
+  };
+
+  if (cookies) {
+    headers['Cookie'] = cookies;
   }
 
   return fetch(url.toString(), {
     method: 'GET',
-    headers: { 'Content-Type': 'text/html', ...headers },
+    headers,
     redirect: 'manual',
   });
-}
-
-// Helper: login through app route (for testing role-based access)
-async function loginThroughApp(email, password) {
-  const response = await fetch(`${BASE}/api/demo/login`, {
-    method: 'GET',
-    headers: {
-      'Content-Type': 'text/html',
-    },
-    redirect: 'manual',
-  });
-
-  // Extract session from Set-Cookie header
-  const setCookie = response.headers.get('set-cookie');
-  if (setCookie) {
-    const match = setCookie.match(/supabase-auth-token=([^;]+)/);
-    if (match) {
-      // Verify the session by making a test request
-      const verifyResponse = await fetch(`${BASE}/api/admin/revenue`, {
-        headers: { 'Cookie': match[1] }
-      });
-    }
-  }
-
-  return response;
 }
 
 // ---- Tests ----
@@ -159,63 +163,69 @@ test('removed staff email demoted at next sign-in', async () => {
 });
 
 test('student cannot access admin API', async () => {
-  const { data: { session: studentSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_STUDENT_EMAIL || 'student@demo.local',
-    password: env.DEMO_STUDENT_PASS || 'student123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_STUDENT_EMAIL || 'student@demo.local',
+    env.DEMO_STUDENT_PASS || 'student123'
+  );
 
-  const resp = await signedFetch('/api/admin/revenue', studentSession);
+  const resp = await signedFetch('/api/admin/revenue', cookies);
   assert([401, 403].includes(resp.status), `Expected 401/403, got ${resp.status}`);
 });
 
 test('volunteer cannot access admin API', async () => {
-  const { data: { session: volunteerSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
-    password: env.DEMO_VOLUNTEER_PASS || 'volunteer123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
+    env.DEMO_VOLUNTEER_PASS || 'volunteer123'
+  );
 
-  const resp = await signedFetch('/api/admin/revenue', volunteerSession);
+  const resp = await signedFetch('/api/admin/revenue', cookies);
   assert([401, 403].includes(resp.status), `Expected 401/403, got ${resp.status}`);
 });
 
 test('admin can access admin API', async () => {
-  const { data: { session: adminSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
-    password: env.DEMO_ADMIN_PASS || 'admin123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
+    env.DEMO_ADMIN_PASS || 'admin123'
+  );
 
-  const resp = await signedFetch('/api/admin/revenue', adminSession);
+  const resp = await signedFetch('/api/admin/revenue', cookies);
   // Admin must get 200. No test may accept both success and refusal.
   assert.strictEqual(resp.status, 200, `Admin should get 200, got ${resp.status}`);
 });
 
 test('volunteer can access /scan', async () => {
-  const { data: { session: volunteerSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
-    password: env.DEMO_VOLUNTEER_PASS || 'volunteer123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
+    env.DEMO_VOLUNTEER_PASS || 'volunteer123'
+  );
 
-  const resp = await signedFetch('/scan', volunteerSession);
+  const resp = await signedFetch('/scan', cookies);
   assert.strictEqual(resp.status, 200, `Expected 200, got ${resp.status}`);
 });
 
 test('admin can access /scan', async () => {
-  const { data: { session: adminSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
-    password: env.DEMO_ADMIN_PASS || 'admin123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
+    env.DEMO_ADMIN_PASS || 'admin123'
+  );
 
-  const resp = await signedFetch('/scan', adminSession);
+  const resp = await signedFetch('/scan', cookies);
   assert.strictEqual(resp.status, 200, `Expected 200, got ${resp.status}`);
 });
 
 test('student cannot access /scan', async () => {
-  const { data: { session: studentSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_STUDENT_EMAIL || 'student@demo.local',
-    password: env.DEMO_STUDENT_PASS || 'student123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_STUDENT_EMAIL || 'student@demo.local',
+    env.DEMO_STUDENT_PASS || 'student123'
+  );
 
-  const resp = await signedFetch('/scan', studentSession);
+  const resp = await signedFetch('/scan', cookies);
   // Per requirement: Only volunteer and admin may use /scan
   // Student should get access denied (403 or 200 with Access Denied message)
   const text = await resp.text();
@@ -245,12 +255,13 @@ test('admin page accessible (logged-out)', async () => {
 });
 
 test('admin page accessible (student)', async () => {
-  const { data: { session: studentSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_STUDENT_EMAIL || 'student@demo.local',
-    password: env.DEMO_STUDENT_PASS || 'student123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_STUDENT_EMAIL || 'student@demo.local',
+    env.DEMO_STUDENT_PASS || 'student123'
+  );
 
-  const resp = await signedFetch('/admin', studentSession);
+  const resp = await signedFetch('/admin', cookies);
   // Student should get access denied
   const text = await resp.text();
   const hasAccessDenied = text.includes('Access Denied') || resp.status === 403;
@@ -258,12 +269,13 @@ test('admin page accessible (student)', async () => {
 });
 
 test('admin page accessible (volunteer)', async () => {
-  const { data: { session: volunteerSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
-    password: env.DEMO_VOLUNTEER_PASS || 'volunteer123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_VOLUNTEER_EMAIL || 'volunteer@demo.local',
+    env.DEMO_VOLUNTEER_PASS || 'volunteer123'
+  );
 
-  const resp = await signedFetch('/admin', volunteerSession);
+  const resp = await signedFetch('/admin', cookies);
   // Volunteer should get access denied
   const text = await resp.text();
   const hasAccessDenied = text.includes('Access Denied') || resp.status === 403;
@@ -271,12 +283,13 @@ test('admin page accessible (volunteer)', async () => {
 });
 
 test('admin page accessible (admin)', async () => {
-  const { data: { session: adminSession } } = await admin.auth.signInWithPassword({
-    email: env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
-    password: env.DEMO_ADMIN_PASS || 'admin123',
-  });
+  // Login via the demo login endpoint and extract ALL cookies
+  const { cookies } = await loginAndGetCookies(
+    env.DEMO_ADMIN_EMAIL || 'admin@demo.local',
+    env.DEMO_ADMIN_PASS || 'admin123'
+  );
 
-  const resp = await signedFetch('/admin', adminSession);
+  const resp = await signedFetch('/admin', cookies);
   // Admin should get 200 with content
   const text = await resp.text();
   assert(resp.status === 200, `Expected 200 for admin, got ${resp.status}`);
