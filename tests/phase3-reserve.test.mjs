@@ -81,14 +81,14 @@ before(async () => {
   // Reset all bookings to cancelled for clean state
   try {
     await admin.rpc('reset_bookings_for_test');
-  } catch (e) {
+  } catch {
     // If function doesn't exist, use raw SQL
     try {
       await admin.query(`
         UPDATE public.bookings SET status = 'CANCELLED'
         WHERE event_id = '${EVENT_ID}'::uuid AND status IN ('HELD', 'CONFIRMED');
       `);
-    } catch (e2) {
+    } catch {
       // Continue even if reset fails
     }
   }
@@ -267,7 +267,7 @@ test('expire_holds function cleans up stale holds', async () => {
   });
 
   // Call expire_holds with service role client that has never signed in
-  const { data, error } = await freshClient.rpc('expire_holds');
+  const { error } = await freshClient.rpc('expire_holds');
 
   // Should complete without error
   assert(!error, `expire_holds should succeed without error: ${error?.message}`);

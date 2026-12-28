@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
 import Countdown from './countdown';
@@ -32,7 +33,7 @@ export default async function CheckoutPage() {
         <>
           <h1 className="text-2xl font-bold">No active hold</h1>
           <p>Your hold ran out or was released.</p>
-          <a href="/" className="underline">Back to the event</a>
+          <Link href="/" className="underline">Back to the event</Link>
         </>
       ) : (
         <>

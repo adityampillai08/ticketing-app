@@ -2,9 +2,6 @@
 // Reads emails and passwords from environment variables
 
 import { createClient } from '@supabase/supabase-js';
-import { parseEnv } from 'util';
-import * as fs from 'fs';
-import * as path from 'path';
 
 // Check if running against test or main depending on env passed
 const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
