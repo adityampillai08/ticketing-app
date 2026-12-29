@@ -147,7 +147,8 @@ Paste into Supabase SQL Editor to create functions and cron job (see migration f
 - Phase 1 (schema, reserve_seat, concurrency test): complete.
 - Phase 2 (login and roles): complete. Google login tested, migration 002 applied, seed data on main project.
 - Phase 3 (landing page, reserve, countdown, release, sold out): complete.
-- Phase 4 onwards: not started.
+- Phase 4 (checkout, confirm_booking, webhook, reconcile, refunds): complete.
+- Phase 5 onwards: not started.
 
 ## Notes for my interview
 

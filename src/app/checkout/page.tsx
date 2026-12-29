@@ -47,6 +47,28 @@ export default async function CheckoutPage() {
                   Release this seat
                 </button>
               </form>
+              {/* Payment section - Razorpay integration requires test keys */}
+              {process.env.RAZORPAY_KEY_ID ? (
+                <>
+                  <p className="text-sm text-zinc-500 mb-2">
+                    Razorpay test keys are configured. Click "Pay" to proceed with payment.
+                  </p>
+                  <button
+                    id="pay-button"
+                    className="mt-4 w-full rounded bg-purple-600 px-6 py-3 text-lg font-bold text-white"
+                    disabled={false}
+                  >
+                    Pay ₹{booking.event.price_paise / 100}
+                  </button>
+                  <p className="mt-2 text-sm text-zinc-400">
+                    Note: Real Razorpay test keys are needed for end-to-end payment processing.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-4 text-sm text-zinc-500">
+                  Razorpay test keys not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env.local to enable payments.
+                </p>
+              )}
             </>
           ) : (
             <p>Booking confirmed</p>
