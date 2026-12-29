@@ -42,7 +42,7 @@ export function realRazorpayClient(): RazorpayClient {
 
   return {
     createOrder: (amountPaise, receipt, notes) =>
-      call('POST', '/orders', { amount: amountPaise, currency: 'INR', receipt, notes, auto_capture: true }),
+      call('POST', '/orders', { amount: amountPaise, currency: 'INR', receipt, notes }),
     fetchPayment: (paymentId) => call('GET', `/payments/${paymentId}`),
     fetchOrderPayments: (orderId) =>
       call('GET', `/orders/${orderId}/payments`).then((d: { items?: unknown[] }) => (d.items ?? []) as Array<{ id: string; amount: number; status: string; order_id: string }>),

@@ -1,65 +1,47 @@
 import { NextResponse } from 'next/server';
-import { getUserAndRole } from '@/lib/supabase-server';
-import { serviceClient } from '@/lib/supabase-server';
-import { verifyBrowserSignature, realRazorpayClient, paymentIsGood } from '@/lib/razorpay';
+import { sessionClient, serviceClient } from '@/lib/supabase-server';
+import { realRazorpayClient, verifyBrowserSignature } from '@/lib/razorpay';
 import { settlePayment, processRefunds } from '@/lib/payments';
 
-const EVENT_ID = '00000000-0000-0000-0000-000000000001';
-
 export async function POST(request: Request) {
-  const { user, role } = await getUserAndRole();
+  const fail = (status: number, error: string) => NextResponse.json({ error }, { status });
 
-  if (!user) {
-    return NextResponse.json({ success: false, error: 'Please log in' }, { status: 401 });
+  const supabase = await sessionClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return fail(401, 'Please log in');
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!secret) return fail(503, 'Payments are not set up yet');
+
+  const { orderId, paymentId, signature } = await request.json().catch(() => ({}));
+  if (![orderId, paymentId, signature].every((v) => typeof v === 'string' && v)) {
+    return fail(400, 'Missing payment details');
   }
 
-  if (role !== 'attendee' && role !== 'volunteer' && role !== 'admin') {
-    return NextResponse.json(
-      { success: false, error: 'Access denied' },
-      { status: 403 }
-    );
-  }
-
-  const body = await request.json();
-  const { orderId, paymentId, signature, amount } = body;
-
-  if (!orderId || !paymentId || !signature) {
-    return NextResponse.json(
-      { success: false, error: 'Missing required fields: orderId, paymentId, signature' },
-      { status: 400 }
-    );
-  }
-
-  // 1. Verify the browser signature
-  if (!verifyBrowserSignature(orderId, paymentId, signature, process.env.RAZORPAY_KEY_SECRET!)) {
-    const db = serviceClient();
-    await db.from('audit_log').insert({ actor_id: user.id, action: 'invalid_signature', reason: 'Browser signature verification failed' });
-    return NextResponse.json({ success: false, error: 'Invalid payment signature' }, { status: 400 });
-  }
-
-  // 2. Fetch payment from Razorpay and verify captured status
-  const razorpay = realRazorpayClient();
-  const payment = await razorpay.fetchPayment(paymentId);
-
-  if (!paymentIsGood(payment, orderId, Number(amount))) {
-    return NextResponse.json({ success: false, error: 'Payment not captured or mismatch' }, { status: 400 });
-  }
-
-  // 3. Call settlePayment to confirm booking atomically
+  // The order must be one we saved for this user
   const db = serviceClient();
-  const confirmed = await settlePayment(db, {
-    id: paymentId,
-    order_id: orderId,
-    amount: Number(amount),
-    status: payment.status
-  });
-
-  if (!confirmed) {
-    return NextResponse.json({ success: false, error: 'Payment not captured or mismatch' }, { status: 400 });
+  const { data: booking } = await db.from('bookings').select('razorpay_order_id')
+    .eq('user_id', user.id).eq('razorpay_order_id', orderId).maybeSingle();
+  if (!booking) return fail(404, 'Unknown order');
+  if (!verifyBrowserSignature(booking.razorpay_order_id, paymentId, signature, secret)) {
+    return fail(400, 'Invalid payment signature');
   }
 
-  // 4. Process any pending refunds for this payment
-  await processRefunds(db, razorpay);
+  try {
+    const razorpay = realRazorpayClient();
+    // Status and amount come from Razorpay, never from the browser
+    const payment = await razorpay.fetchPayment(paymentId);
+    if (payment.order_id !== booking.razorpay_order_id) return fail(400, 'Payment does not match the order');
 
-  return NextResponse.json({ success: true, bookingId: confirmed.booking_id, paymentStatus: confirmed.payment_status }, { status: 200 });
+    const result = await settlePayment(db, payment);
+    if (!result) return fail(202, 'Payment is still processing. Check your ticket in a few minutes.');
+
+    try { await processRefunds(db, razorpay); } catch (e) { console.error(e); }
+    if (result.payment_status !== 'captured') {
+      return fail(409, 'We could not give you a seat. Your payment will be refunded.');
+    }
+    return NextResponse.json({ success: true });
+  } catch (e) {
+    console.error('Confirm failed:', e);
+    return fail(502, 'Could not confirm yet. If money was taken, do not pay again.');
+  }
 }

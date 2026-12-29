@@ -1,6 +1,8 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
+import Countdown from './countdown';
+import PayButton from './pay-button';
+import Link from 'next/link';
 
 async function getBooking(userId: string) {
   const { data, error } = await serviceClient()
@@ -27,7 +29,7 @@ export default async function CheckoutPage() {
   const booking = await getBooking(user.id);
 
   return (
-    <main className="mx-auto flex min-h-screen flex-col items-center justify-center gap-4 px-4 py-8 text-center">
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-4 px-6 py-12 text-center">
       {!booking ? (
         <>
           <h1 className="text-2xl font-bold">No active hold</h1>
@@ -41,37 +43,16 @@ export default async function CheckoutPage() {
           <p className="text-xl">₹{booking.event.price_paise / 100}</p>
           {booking.status === 'HELD' ? (
             <>
-              <p className="text-lg mb-4">Held for {Math.floor(booking.secondsLeft / 60)}:{String(booking.secondsLeft % 60).padStart(2, '0')}</p>
+              <Countdown seconds={booking.secondsLeft} />
+              <PayButton rupees={booking.event.price_paise / 100} />
               <form action="/api/release" method="post">
-                <button type="submit" className="mt-4 w-full rounded bg-orange-600 px-4 py-2 text-sm font-medium text-white">
+                <button type="submit" className="w-full rounded-full border px-5 py-3">
                   Release this seat
                 </button>
               </form>
-              {/* Payment section - Razorpay integration requires test keys */}
-              {process.env.RAZORPAY_KEY_ID ? (
-                <>
-                  <p className="text-sm text-zinc-500 mb-2">
-                    Razorpay test keys are configured. Click "Pay" to proceed with payment.
-                  </p>
-                  <button
-                    id="pay-button"
-                    className="mt-4 w-full rounded bg-purple-600 px-6 py-3 text-lg font-bold text-white"
-                    disabled={false}
-                  >
-                    Pay ₹{booking.event.price_paise / 100}
-                  </button>
-                  <p className="mt-2 text-sm text-zinc-400">
-                    Note: Real Razorpay test keys are needed for end-to-end payment processing.
-                  </p>
-                </>
-              ) : (
-                <p className="mt-4 text-sm text-zinc-500">
-                  Razorpay test keys not configured. Add RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET to .env.local to enable payments.
-                </p>
-              )}
             </>
           ) : (
-            <p>Booking confirmed</p>
+            <Link href="/tickets" className="underline">Booking confirmed. View your ticket</Link>
           )}
         </>
       )}
