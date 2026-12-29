@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { getUserAndRole } from '@/lib/supabase-server';
 import { sessionClient, serviceClient } from '@/lib/supabase-server';
 
 const EVENT_ID = '00000000-0000-0000-0000-000000000001';
@@ -40,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   // Create Razorpay order - amount in paise
-  const amount = (booking as any).events.price_paise;
+  const amount = (booking as unknown as { events: { price_paise: number } }).events.price_paise;
   const receipt = booking.id; // Use booking ID as receipt
 
   try {
@@ -68,8 +67,8 @@ export async function POST(request: Request) {
       currency: order.currency,
       receipt: order.receipt
     }, 200, '/checkout');
-  } catch (error: any) {
-    console.error('Razorpay order creation failed:', error.message);
+  } catch (err) {
+    console.error('Razorpay order creation failed:', (err as Error).message);
     return reply({ success: false, error: 'Payment service unavailable' }, 500, '/checkout');
   }
 }

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUserAndRole } from '@/lib/supabase-server';
 import { serviceClient } from '@/lib/supabase-server';
 import { verifyBrowserSignature, realRazorpayClient, paymentIsGood } from '@/lib/razorpay';
+import { settlePayment, processRefunds } from '@/lib/payments';
 
 const EVENT_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -36,28 +37,29 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: 'Invalid payment signature' }, { status: 400 });
   }
 
-  // 2. Fetch payment from Razorpay
+  // 2. Fetch payment from Razorpay and verify captured status
   const razorpay = realRazorpayClient();
   const payment = await razorpay.fetchPayment(paymentId);
 
-  // 3. Verify payment is captured and match order/amount
-  if (!paymentIsGood(payment, orderId, amount)) {
-     return NextResponse.json({ success: false, error: 'Payment not captured or mismatch' }, { status: 400 });
+  if (!paymentIsGood(payment, orderId, Number(amount))) {
+    return NextResponse.json({ success: false, error: 'Payment not captured or mismatch' }, { status: 400 });
   }
 
-  // 4. Call confirm_booking
+  // 3. Call settlePayment to confirm booking atomically
   const db = serviceClient();
-  const { data, error } = await db.rpc('confirm_booking', {
-    p_order_id: orderId,
-    p_payment_id: paymentId,
-    p_amount_paise: amount
+  const confirmed = await settlePayment(db, {
+    id: paymentId,
+    order_id: orderId,
+    amount: Number(amount),
+    status: payment.status
   });
 
-  if (error) return NextResponse.json({ success: false, error: 'Server error during confirmation' }, { status: 500 });
-
-  if (!data || !data.success) {
-    return NextResponse.json({ success: false, error: data?.error || 'Confirmation failed' }, { status: 400 });
+  if (!confirmed) {
+    return NextResponse.json({ success: false, error: 'Payment not captured or mismatch' }, { status: 400 });
   }
 
-  return NextResponse.json({ success: true, bookingId: data.booking_id, paymentStatus: data.payment_status }, { status: 200 });
+  // 4. Process any pending refunds for this payment
+  await processRefunds(db, razorpay);
+
+  return NextResponse.json({ success: true, bookingId: confirmed.booking_id, paymentStatus: confirmed.payment_status }, { status: 200 });
 }

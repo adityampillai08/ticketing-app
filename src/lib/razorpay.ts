@@ -23,13 +23,17 @@ export function realRazorpayClient(): RazorpayClient {
   const auth = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
 
   const call = async (method: string, path: string, body?: unknown) => {
+    const headers: Record<string, string> = {
+      Authorization: `Basic ${auth}`,
+      'Content-Type': 'application/json',
+    };
+    // Only send X-Refund-Idempotency on refund endpoints
+    if (path.startsWith('/payments/') && path.includes('/refund')) {
+      headers['X-Refund-Idempotency'] = (body as { idempotencyKey?: string } | undefined)?.idempotencyKey ?? '';
+    }
     const res = await fetch(`https://api.razorpay.com/v1${path}`, {
       method,
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/json',
-        ...(body && method === 'POST' ? { 'X-Refund-Idempotency': (body as { idempotencyKey?: string }).idempotencyKey } : {}),
-      },
+      headers,
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     if (!res.ok) throw new Error(`Razorpay ${method} ${path} failed: ${res.status}`);
