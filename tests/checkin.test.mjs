@@ -45,7 +45,7 @@ async function scan(token, cookie) {
 }
 
 const cancelActive = async () => ok(await db.from('bookings').update({ status: 'CANCELLED' })
-  .eq('event_id', EVENT_ID).in('status', ['HELD', 'CONFIRMED'])) ?? [];
+  .eq('event_id', EVENT_ID).in('status', ['HELD', 'CONFIRMED']));
 
 // A booking and ticket made directly in the TEST database, without payment
 async function makeTicket(status = 'CONFIRMED') {
@@ -61,58 +61,18 @@ async function makeTicket(status = 'CONFIRMED') {
 const stored = async (id) => ok(await db.from('tickets')
   .select('checked_in_at, checked_in_by').eq('id', id).single());
 
-let checkinStudentId, checkinVolunteerId;
-
 before(async () => {
-  // Create dedicated test users that won't be affected by reset_demo_data
-  // (which only affects users with email matching *@demo.local)
-  const checkinStudentEmail = 'checkin-student@test.local';
-  const checkinVolunteerEmail = 'checkin-volunteer@test.local';
-
-  // Create check-in student user
-  const { data: { user: studentUser } } = await db.auth.admin.createUser({
-    email: checkinStudentEmail,
-    email_confirm: true,
-    password: 'test-password'
-  });
-  checkinStudentId = studentUser.id;
-
-  // Create check-in volunteer user (with volunteer role)
-  const { data: { user: volunteerUser } } = await db.auth.admin.createUser({
-    email: checkinVolunteerEmail,
-    email_confirm: true,
-    password: 'test-password'
-  });
-  checkinVolunteerId = volunteerUser.id;
-
-  // Create profiles
-  ok(await db.from('profiles').upsert({
-    id: checkinStudentId,
-    email: checkinStudentEmail,
-    role: 'attendee'
-  }, { onConflict: 'id' }));
-
-  ok(await db.from('profiles').upsert({
-    id: checkinVolunteerId,
-    email: checkinVolunteerEmail,
-    role: 'volunteer'
-  }, { onConflict: 'id' }));
-
-  // Login through the app
-  student = await login(checkinStudentEmail, 'test-password');
-  volunteer = await login(checkinVolunteerEmail, 'test-password');
-
-  // Use the local IDs (not from env)
-  studentId = checkinStudentId;
-  volunteerId = checkinVolunteerId;
+  const idOf = async (email) =>
+    ok(await db.from('profiles').select('id').eq('email', email.toLowerCase()).single()).id;
+  studentId = await idOf(env.DEMO_STUDENT_EMAIL);
+  volunteerId = await idOf(env.DEMO_VOLUNTEER_EMAIL);
+  volunteer = await login(env.DEMO_VOLUNTEER_EMAIL, env.DEMO_VOLUNTEER_PASS);
+  student = await login(env.DEMO_STUDENT_EMAIL, env.DEMO_STUDENT_PASS);
 });
 
 // Delete test bookings (their tickets go too)
 after(async () => {
   if (made.length) ok(await db.from('bookings').delete().in('id', made));
-  // Clean up test users
-  if (checkinStudentId) await db.auth.admin.deleteUser(checkinStudentId);
-  if (checkinVolunteerId) await db.auth.admin.deleteUser(checkinVolunteerId);
 });
 
 test('valid ticket is admitted once, second scan is rejected', async () => {
