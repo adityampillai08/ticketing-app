@@ -114,8 +114,9 @@ before(async () => {
   // Reset hold_seconds to 300
   const { error } = await db.rpc('set_hold', { p_seconds: 300 });
   if (error) console.log('set_hold before:', error.message);
-  // Clear test bookings from previous runs
-  await db.from('bookings').update({ status: 'CANCELLED' }).in('status', ['HELD', 'CONFIRMED']);
+  // Clear test bookings from previous runs (only demo users)
+  // Use RPC function for demo-specific cleanup
+  await db.rpc('reset_demo_data');
 });
 
 after(async () => {
@@ -131,8 +132,8 @@ after(async () => {
 });
 
 test('fill leaves 2 free', async () => {
-  // Clear all HELD/CONFIRMED first - ensure clean state
-  await db.from('bookings').update({ status: 'CANCELLED' }).in('status', ['HELD', 'CONFIRMED']);
+  // Clear all HELD/CONFIRMED first - ensure clean state (only demo users)
+  await db.rpc('reset_demo_data');
 
   const result = ok(await db.rpc('fill_seats'));
   // Should return 2 free seats
@@ -171,8 +172,8 @@ test('demo booking with payment survives reset (cancelled, payment still there)'
   });
 
   try {
-    // Clear existing HELD bookings first
-    await db.from('bookings').update({ status: 'CANCELLED' }).in('status', ['HELD', 'CONFIRMED']);
+    // Clear existing HELD bookings for demo users first
+    await db.rpc('reset_demo_data');
 
     // Create a HELD booking for the demo user
     const result = ok(await db.rpc('reserve_seat', { p_user_id: demoUser.id }));
@@ -205,8 +206,8 @@ test('demo booking with payment survives reset (cancelled, payment still there)'
 });
 
 test('filler booking without payment is deleted by reset', async () => {
-  // Clear all HELD first
-  await db.from('bookings').update({ status: 'CANCELLED' }).in('status', ['HELD', 'CONFIRMED']);
+  // Clear demo HELD bookings first
+  await db.rpc('reset_demo_data');
 
   // Get a filler account from the seeded pool
   const filler = await getFillerAccount();

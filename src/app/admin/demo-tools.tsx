@@ -13,12 +13,38 @@ const BUTTONS = [
 export default function DemoTools() {
   const [chosen, setChosen] = useState('');
   const [message, setMessage] = useState('');
+  const [seatsFilled, setSeatsFilled] = useState<number | null>(null);
   const router = useRouter();
 
   async function run() {
     setMessage('Working...');
-    const res = await fetch('/api/admin/demo', { method: 'POST', body: JSON.stringify({ action: chosen }) });
-    setMessage(res.ok ? 'Done' : 'That did not work');
+    setSeatsFilled(null);
+    const res = await fetch('/api/admin/demo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: chosen })
+    });
+
+    if (res.ok) {
+      try {
+        const data = await res.json();
+        if (chosen === 'fill' && typeof data.added === 'number') {
+          setSeatsFilled(data.added);
+          if (data.added === 0) {
+            setMessage('Warning: No seats were filled already');
+          } else {
+            setMessage(`Done. ${data.added} seats filled, ${data.free} free.`);
+          }
+        } else {
+          setMessage('Done');
+        }
+      } catch {
+        setMessage('Done');
+      }
+    } else {
+      setMessage('That did not work');
+    }
+
     setChosen('');
     router.refresh();
   }
@@ -27,15 +53,23 @@ export default function DemoTools() {
     <section className="my-6 flex flex-wrap items-center gap-2">
       <h2 className="w-full text-lg font-bold">Demo tools</h2>
       {BUTTONS.map(([action, label]) => (
-        <button key={action} onClick={() => setChosen(action)} className="rounded border px-3 py-2 text-sm">
+        <button key={action} onClick={() => {
+          setChosen(action);
+          setMessage('');
+        }} className="rounded border px-3 py-2 text-sm">
           {label}
         </button>
       ))}
       {chosen && (
         <p className="w-full">
-          Run “{BUTTONS.find(([a]) => a === chosen)?.[1]}”?{' '}
+          Run &#39;{BUTTONS.find(([a]) => a === chosen)?.[1]}&#39;?{' '}
           <button onClick={run} className="underline">Yes</button>{' '}
           <button onClick={() => setChosen('')} className="underline">No</button>
+        </p>
+      )}
+      {seatsFilled !== null && chosen === 'fill' && (
+        <p className="text-sm text-purple-300">
+          Seats filled: {seatsFilled}
         </p>
       )}
       {message && <p role="status" className="w-full">{message}</p>}

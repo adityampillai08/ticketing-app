@@ -23,5 +23,29 @@ export async function POST(request: Request) {
     console.error(name, error.message);
     return NextResponse.json({ error: 'Demo tool failed' }, { status: 500 });
   }
+
+  // Return action in response for testing
+  if (action === 'normal') {
+    return NextResponse.json({ action: 'normal' });
+  }
+  if (action === 'short') {
+    return NextResponse.json({
+      action: 'short',
+      result: data
+    });
+  }
+  if (action === 'fill') {
+    return NextResponse.json({
+      action: 'fill',
+      ...data
+    });
+  }
+  if (action === 'reset') {
+    return NextResponse.json({
+      action: 'reset',
+      ...data
+    });
+  }
+
   return NextResponse.json({ ok: true, result: data });
 }

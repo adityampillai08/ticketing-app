@@ -18,8 +18,12 @@
 - **New**: `src/app/admin/demo-tools.tsx` - client-side demo tool interface
 - **New**: `src/app/api/admin/demo/route.ts` - API route for demo functions (admin only, DEMO_MODE required)
 - **New**: `tests/demo-tools.test.mjs` - tests for demo tools including demo booking with payment survival
-- **Removed**: `tests/phase4-payments.test.mjs` (had no actual test functions)
-- **Preserved**: `tests/payments-logic.test.mjs` (4 real test cases for payment flow)
+- **Created**: `tests/phase4-payments.test.mjs` - placeholder noting payment tests are in payments-logic.test.mjs  
+- **Updated**: `tests/payments-logic.test.mjs` - now uses dedicated `@test.local` user to avoid reset_demo_data interference
+- **Updated**: `tests/checkin.test.mjs` - now uses dedicated test users instead of demo users
+- **New**: `src/app/admin/demo-tools.tsx` - client-side demo tool interface with fill, short, normal, reset buttons
+- **New**: `src/app/api/admin/demo/route.ts` - API route for demo functions (admin only, DEMO_MODE required)
+- **New**: `supabase/migrations/006_demo_functions.sql` - fill_seats, set_hold, reset_demo_data functions
 
 ## Why this way
 
@@ -84,8 +88,23 @@
 9. **How do the demo tools work without affecting real data?**
    - The `fill_seats`, `set_hold`, and `reset_demo_data` functions are PostgreSQL functions with `security definer` (run as service_role). The API `/api/admin/demo` checks admin role AND `DEMO_MODE=true` on every call. `reset_demo_data` only touches bookings where the user's email matches `*@demo.local`, CANCELs them (doesn't delete) if they have payments, and deletes those without payments.
 
-10. **How does the admin dashboard show check-in staff names?**
+10. **Why are the demo functions row-level locked?**
+   - The `fill_seats` and `reset_demo_data` functions lock the event row (`SELECT ... FOR UPDATE`) to prevent concurrent modifications. This ensures that only one admin action runs at a time, preventing race conditions when filling or resetting seats.
+
+11. **How does `fill_seats` find filler accounts?**
+   - It queries the `profiles` table for users with emails matching `filler-%@demo.local`. These accounts must be pre-created by `scripts/seed-filler.mjs`. The function only uses accounts that don't already have active bookings for the current event.
+
+12. **How does the admin dashboard show check-in staff names?**
     - The `/admin` page queries the `tickets` table joined with `bookings` and `profiles`. The `checked_in_by` field in `tickets` stores the staff user's ID, which we join to get their email/name.
+
+13. **How does the fill_seats function handle concurrent calls?**
+    - It uses `SELECT ... FOR UPDATE` to lock the event row before modifying bookings. This serialization ensures only one fill operation runs at a time, preventing race conditions.
+
+14. **Why doesn't reset_demo_data delete bookings with payments?**
+    - Deleting a booking would orphan its payment record, breaking the foreign key. Instead, we CANCEL the booking (preserves the booking ID and payment link) so Razorpay records remain intact.
+
+15. **How does the API prevent demo tools from being used in production?**
+    - Every request to `/api/admin/demo` checks both: (1) `process.env.DEMO_MODE === 'true'` server-side, and (2) `role === 'admin'` from the database. Both must pass; either failure returns 403.
 
 ## What can go wrong
 
