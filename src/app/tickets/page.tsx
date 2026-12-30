@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
@@ -26,7 +27,7 @@ export default async function TicketsPage() {
       <main className="mx-auto max-w-md px-6 py-16 text-center">
         <h1 className="text-2xl font-bold">No confirmed ticket</h1>
         <p className="mt-2">Signed in as {user.email}</p>
-        <a href="/" className="mt-4 inline-block underline">Back to the event</a>
+        <Link href="/" className="mt-4 inline-block underline">Back to the event</Link>
       </main>
     );
   }

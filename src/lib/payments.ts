@@ -17,6 +17,7 @@ export async function settlePayment(db: SupabaseClient, p: Payment) {
   }));
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function handleEvent(db: SupabaseClient, body: any) {
   if (body.event === 'payment.captured' || body.event === 'order.paid') {
     await settlePayment(db, body.payload.payment.entity);

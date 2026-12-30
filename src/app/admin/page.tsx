@@ -48,7 +48,6 @@ export default async function AdminPage() {
 
   const capacity = eventData?.capacity;
   const pricePaise = eventData?.price_paise ?? 19900;
-  const holdSeconds = eventData?.hold_seconds ?? 300;
 
   // Check if demo mode is enabled server-side
   const demoMode = process.env.DEMO_MODE === 'true';
@@ -128,8 +127,11 @@ export default async function AdminPage() {
   }
 
   // Get refunds summary
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const refundsPending = payments?.filter((p: any) => p.status === 'refund_pending').length ?? 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const refundsFailed = payments?.filter((p: any) => p.status === 'refund_failed').length ?? 0;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const refundsSucceeded = payments?.filter((p: any) => p.status === 'refunded').length ?? 0;
 
   return (
@@ -159,6 +161,7 @@ export default async function AdminPage() {
         {/* Transactions Section */}
         <div className="mb-6">
           <h2 className="text-xl font-bold text-purple-400 mb-3">Transactions</h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {payments?.map((p: any, i: number) => (
             <div key={i} className="bg-gray-800 rounded p-3 mb-3 flex items-center justify-between">
               <div className="text-sm">
@@ -181,6 +184,7 @@ export default async function AdminPage() {
         {/* Check-ins Section */}
         <div className="mb-6">
           <h2 className="text-xl font-bold text-purple-400 mb-3">Check-ins</h2>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {tickets?.map((t: any, i: number) => (
             <div key={i} className="bg-gray-800 rounded p-3 mb-3 flex items-start justify-between">
               <div className="flex-1 flex flex-col">
@@ -188,7 +192,10 @@ export default async function AdminPage() {
                 <div className="text-zinc-400 text-xs">Booking: {t.bookings?.id?.substring(0, 8)}...</div>
                 {t.checked_in_at && (
                   <div className="mt-1 text-green-400 text-xs">
-                    Checked in {new Date(t.checked_in_at).toLocaleTimeString()} by {(t.checked_in_by as any)?.email || 'staff'}
+                    Checked in {new Date(t.checked_in_at).toLocaleTimeString()} by {
+                      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+                      (t.checked_in_by as any)?.email || 'staff'
+                    }
                   </div>
                 )}
               </div>
@@ -213,6 +220,7 @@ export default async function AdminPage() {
               <div className="text-green-400 text-sm">Succeeded: {refundsSucceeded}</div>
             </div>
           </div>
+          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {payments?.filter((p: any) => p.status !== 'captured').map((p: any, i: number) => (
             <div key={i} className="bg-gray-800 rounded p-2 mb-2 text-sm">
               <div>{p.razorpay_payment_id}: {p.status}</div>
