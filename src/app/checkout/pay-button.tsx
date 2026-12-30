@@ -1,5 +1,6 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 type Reply = { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string };
@@ -18,6 +19,7 @@ function loadRazorpay() {
 export default function PayButton({ rupees }: { rupees: number }) {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const router = useRouter();
 
   async function confirm(r: Reply) {
     setMessage('Confirming your payment...');
@@ -28,7 +30,7 @@ export default function PayButton({ rupees }: { rupees: number }) {
         body: JSON.stringify({ orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }),
       });
       const body = await res.json();
-      if (body.success) window.location.assign('/tickets');
+      if (body.success) router.push('/tickets');
       else setMessage(body.error);
     } catch {
       setMessage('Could not confirm yet. If money was taken, do not pay again.');
@@ -49,7 +51,7 @@ export default function PayButton({ rupees }: { rupees: number }) {
         order_id: order.orderId,
         amount: order.amount,
         currency: 'INR',
-        name: 'Afterglow ’27',
+        name: "Afterglow&apos;27",
         handler: confirm,
         modal: { ondismiss: () => setBusy(false) },
       }).open();
@@ -61,10 +63,14 @@ export default function PayButton({ rupees }: { rupees: number }) {
 
   return (
     <>
-      <button onClick={pay} disabled={busy} className="w-full rounded-full bg-purple-600 px-5 py-3 font-bold text-white disabled:opacity-50">
+      <button
+        onClick={pay}
+        disabled={busy}
+        className="w-full rounded-full bg-primary px-5 py-3 font-bold text-primary-foreground disabled:opacity-50 disabled:cursor-not-allowed hover:bg-primary/90 transition-colors"
+      >
         Pay ₹{rupees}
       </button>
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status" className="text-center text-sm text-muted-foreground">{message}</p>}
     </>
   );
 }

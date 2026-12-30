@@ -77,13 +77,21 @@ export default function Scanner() {
         onScan={(codes) => codes[0] && checkIn(codes[0].rawValue)}
         onError={(e) => setCameraError(e instanceof Error ? e.message : String(e))}
       />
-      {cameraError && <p className="text-red-500">Camera problem: {cameraError}</p>}
+      {cameraError && <p className="text-destructive">Camera problem: {cameraError}</p>}
       <form
         onSubmit={(e) => { e.preventDefault(); checkIn(code); }}
         className="flex flex-col gap-2"
       >
-        <input value={code} onChange={(e) => setCode(e.target.value)} placeholder="Or type the ticket code" className="rounded border px-3 py-3" />
-        <button type="submit" className="rounded bg-purple-600 px-4 py-3 font-bold text-white">
+        <input
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          placeholder="Or type the ticket code"
+          className="rounded border border-border bg-background px-3 py-3 text-base"
+        />
+        <button
+          type="submit"
+          className="rounded bg-primary px-4 py-3 font-bold text-primary-foreground"
+        >
           Check in
         </button>
       </form>

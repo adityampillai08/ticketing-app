@@ -50,25 +50,29 @@ export default function DemoTools() {
   }
 
   return (
-    <section className="my-6 flex flex-wrap items-center gap-2">
+    <section className="my-6 flex flex-wrap items-center gap-2 w-full max-w-md">
       <h2 className="w-full text-lg font-bold">Demo tools</h2>
       {BUTTONS.map(([action, label]) => (
-        <button key={action} onClick={() => {
-          setChosen(action);
-          setMessage('');
-        }} className="rounded border px-3 py-2 text-sm">
+        <button
+          key={action}
+          onClick={() => {
+            setChosen(action);
+            setMessage('');
+          }}
+          className="rounded border border-border px-3 py-2 text-sm hover:bg-muted transition-colors"
+        >
           {label}
         </button>
       ))}
       {chosen && (
-        <p className="w-full">
-          Run &#39;{BUTTONS.find(([a]) => a === chosen)?.[1]}&#39;?{' '}
-          <button onClick={run} className="underline">Yes</button>{' '}
-          <button onClick={() => setChosen('')} className="underline">No</button>
+        <p className="w-full text-sm">
+          Run &apos;{BUTTONS.find(([a]) => a === chosen)?.[1]}&apos;?{' '}
+          <button onClick={run} className="underline hover:text-primary">Yes</button>{' '}
+          <button onClick={() => setChosen('')} className="underline hover:text-accent">No</button>
         </p>
       )}
       {seatsFilled !== null && chosen === 'fill' && (
-        <p className="text-sm text-purple-300">
+        <p className="text-sm text-primary">
           Seats filled: {seatsFilled}
         </p>
       )}

@@ -26,7 +26,7 @@ export default async function TicketsPage() {
     return (
       <main className="mx-auto max-w-md px-6 py-16 text-center">
         <h1 className="text-2xl font-bold">No confirmed ticket</h1>
-        <p className="mt-2">Signed in as {user.email}</p>
+        <p className="mt-2 text-muted-foreground">Signed in as {user.email}</p>
         <Link href="/" className="mt-4 inline-block underline">Back to the event</Link>
       </main>
     );
@@ -38,11 +38,17 @@ export default async function TicketsPage() {
   return (
     <main className="mx-auto flex max-w-md flex-col items-center gap-3 px-6 py-10 text-center">
       <h1 className="text-2xl font-bold">{event.name}</h1>
-      <p>{event.venue}</p>
-      <p className="text-4xl font-bold">Seat {data.seat_no}</p>
+      <p className="text-muted-foreground">{event.venue}</p>
+      <p className="text-3xl font-bold">Seat {data.seat_no}</p>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={qr} alt="Your ticket QR code" width={320} height={320} />
-      <p className="break-all text-xs">{ticket.token}</p>
+      <img
+        src={qr}
+        alt="Your ticket QR code"
+        width={320}
+        height={320}
+        className="rounded-lg shadow-md"
+      />
+      <p className="break-all text-xs text-muted-foreground">{ticket.token}</p>
     </main>
   );
 }

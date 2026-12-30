@@ -14,9 +14,9 @@ export default async function AdminPage() {
   if (!user || role !== 'admin') {
     // Return access denied page - no protected content shown
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
-        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-gray-800">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Access Denied</h1>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-muted">
+          <h1 className="text-3xl font-bold text-destructive mb-4">Access Denied</h1>
           <p>You need admin role. Your current role: {role ?? 'None'}</p>
           <Link href="/login" className="mt-4 underline">Go to Login</Link>
         </main>
@@ -36,9 +36,9 @@ export default async function AdminPage() {
   if (eventError) {
     console.error('Error fetching event:', eventError);
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
-        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-gray-800">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Error</h1>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-muted">
+          <h1 className="text-3xl font-bold text-destructive mb-4">Error</h1>
           <p>Failed to load event data</p>
           <Link href="/login" className="mt-4 underline">Go to Login</Link>
         </main>
@@ -66,9 +66,9 @@ export default async function AdminPage() {
   if (bookingsError) {
     console.error('Admin dashboard error:', bookingsError);
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
-        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-gray-800">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Error</h1>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-muted">
+          <h1 className="text-3xl font-bold text-destructive mb-4">Error</h1>
           <p>Failed to load bookings</p>
           <Link href="/login" className="mt-4 underline">Go to Login</Link>
         </main>
@@ -94,9 +94,9 @@ export default async function AdminPage() {
   if (paymentsError) {
     console.error('Error fetching payments:', paymentsError);
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
-        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-gray-800">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Error</h1>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-muted">
+          <h1 className="text-3xl font-bold text-destructive mb-4">Error</h1>
           <p>Failed to load payments</p>
           <Link href="/login" className="mt-4 underline">Go to Login</Link>
         </main>
@@ -116,9 +116,9 @@ export default async function AdminPage() {
   if (ticketsError) {
     console.error('Error fetching tickets:', ticketsError);
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
-        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-gray-800">
-          <h1 className="text-3xl font-bold text-red-600 mb-4">Error</h1>
+      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+        <main className="flex flex-1 w-full max-w-xs flex-col items-center justify-between py-24 px-6 bg-muted">
+          <h1 className="text-3xl font-bold text-destructive mb-4">Error</h1>
           <p>Failed to load tickets</p>
           <Link href="/login" className="mt-4 underline">Go to Login</Link>
         </main>
@@ -135,23 +135,27 @@ export default async function AdminPage() {
   const refundsSucceeded = payments?.filter((p: any) => p.status === 'refunded').length ?? 0;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-gray-900 text-white">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
       <main className="flex flex-1 w-full max-w-2xl flex-col items-center justify-between py-8 px-6">
         <h1 className="text-3xl font-semibold mb-4">Admin Dashboard</h1>
 
         <div className="grid grid-cols-1 gap-4 mb-6 w-full max-w-md">
-          <div className="bg-gray-800 rounded p-4 text-center">
-            <div className="text-3xl font-bold text-purple-400">{seatsTaken}</div>
-            <div className="text-zinc-400">Seats taken</div>
+          <div className="bg-muted rounded p-4 text-center">
+            <div className="text-3xl font-bold text-primary">{seatsTaken}</div>
+            <div className="text-muted-foreground text-sm">Seats taken</div>
           </div>
-          <div className="bg-gray-800 rounded p-4 text-center">
+          <div className="bg-muted rounded p-4 text-center">
             <div className="text-3xl font-bold text-green-400">{seatsLeft}</div>
-            <div className="text-zinc-400">Seats left</div>
+            <div className="text-muted-foreground text-sm">Seats left</div>
+          </div>
+          <div className="bg-muted rounded p-4 text-center">
+            <div className="text-3xl font-bold text-destructive">—</div>
+            <div className="text-muted-foreground text-sm">Expired</div>
           </div>
           {/* Price display */}
-          <div className="bg-gray-800 rounded p-4 text-center">
-            <div className="text-3xl font-bold text-orange-400">{pricePaise / 100}</div>
-            <div className="text-zinc-400">₹ per ticket</div>
+          <div className="bg-muted rounded p-4 text-center">
+            <div className="text-3xl font-bold text-accent">₹{pricePaise / 100}</div>
+            <div className="text-muted-foreground text-sm">₹ per ticket</div>
           </div>
         </div>
 
@@ -159,56 +163,56 @@ export default async function AdminPage() {
         {demoMode && <DemoTools />}
 
         {/* Transactions Section */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-purple-400 mb-3">Transactions</h2>
+        <div className="mb-6 w-full max-w-md">
+          <h2 className="text-xl font-bold mb-3">Transactions</h2>
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {payments?.map((p: any, i: number) => (
-            <div key={i} className="bg-gray-800 rounded p-3 mb-3 flex items-center justify-between">
+            <div key={i} className="bg-muted rounded p-3 mb-3 flex items-center justify-between">
               <div className="text-sm">
                 <div>Payment: {p.razorpay_payment_id}</div>
-                <div className="text-zinc-400">Amount: {p.amount_paise / 100}₹</div>
-                <div className="text-zinc-500">Status: {p.status}</div>
+                <div className="text-muted-foreground text-xs">Amount: ₹{p.amount_paise / 100}</div>
+                <div className="text-muted-foreground text-xs">Status: {p.status}</div>
                 {p.refund_id && (
-                  <div className="mt-1 text-zinc-400">
+                  <div className="mt-1 text-muted-foreground text-xs">
                     {p.refund_claimed_at ? 'Refund claimed' : 'Refund pending'}
                   </div>
                 )}
               </div>
-              <div className="text-xs text-zinc-400">
+              <div className="text-xs text-muted-foreground">
                 {new Date(p.created_at).toLocaleString()}
               </div>
             </div>
-          )) || <p className="text-zinc-500 text-sm">No transactions yet</p>}
+          )) || <p className="text-muted-foreground text-sm">No transactions yet</p>}
         </div>
 
         {/* Check-ins Section */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-purple-400 mb-3">Check-ins</h2>
+        <div className="mb-6 w-full max-w-md">
+          <h2 className="text-xl font-bold mb-3">Check-ins</h2>
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {tickets?.map((t: any, i: number) => (
-            <div key={i} className="bg-gray-800 rounded p-3 mb-3 flex items-start justify-between">
+            <div key={i} className="bg-muted rounded p-3 mb-3 flex items-start justify-between">
               <div className="flex-1 flex flex-col">
                 <div className="text-sm">Seat {t.bookings?.seat_no || '—'}</div>
-                <div className="text-zinc-400 text-xs">Booking: {t.bookings?.id?.substring(0, 8)}...</div>
+                <div className="text-muted-foreground text-xs">Booking: {t.bookings?.id?.substring(0, 8)}...</div>
                 {t.checked_in_at && (
                   <div className="mt-1 text-green-400 text-xs">
-                    Checked in {new Date(t.checked_in_at).toLocaleTimeString()} by {
+                    Checked in {new Date(t.checked_in_at).toLocaleTimeString()} by {(
                       // eslint-disable-next-line @typescript-eslint/no-explicit-any
                       (t.checked_in_by as any)?.email || 'staff'
-                    }
+                    )}
                   </div>
                 )}
               </div>
               {t.token && (
-                <span className="text-xs text-purple-400 capitalize">{t.token.substring(0, 8)}...</span>
+                <span className="text-xs text-accent capitalize">{t.token.substring(0, 8)}...</span>
               )}
             </div>
-          )) || <p className="text-zinc-500 text-sm">No check-ins yet</p>}
+          )) || <p className="text-muted-foreground text-sm">No check-ins yet</p>}
         </div>
 
         {/* Refunds Section */}
-        <div className="mb-6">
-          <h2 className="text-xl font-bold text-purple-400 mb-3">Refunds</h2>
+        <div className="mb-6 w-full max-w-md">
+          <h2 className="text-xl font-bold mb-3">Refunds</h2>
           <div className="grid grid-cols-2 gap-2 mb-4">
             <div className="bg-red-500/20 rounded p-2">
               <div className="text-red-400 text-sm">Pending: {refundsPending}</div>
@@ -222,10 +226,10 @@ export default async function AdminPage() {
           </div>
           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
           {payments?.filter((p: any) => p.status !== 'captured').map((p: any, i: number) => (
-            <div key={i} className="bg-gray-800 rounded p-2 mb-2 text-sm">
+            <div key={i} className="bg-muted rounded p-2 mb-2 text-sm">
               <div>{p.razorpay_payment_id}: {p.status}</div>
               {p.refund_id && (
-                <div className="mt-1 text-zinc-400 text-xs">Refund ID: {p.refund_id}</div>
+                <div className="mt-1 text-muted-foreground text-xs">Refund ID: {p.refund_id}</div>
               )}
             </div>
           ))}
@@ -233,22 +237,22 @@ export default async function AdminPage() {
 
         {/* Booking Summary */}
         <div className="grid grid-cols-1 gap-4 mb-6 w-full max-w-md">
-          <div className="bg-gray-800 rounded p-4 text-center">
-            <div className="text-3xl font-bold text-purple-400">{heldCount}</div>
-            <div className="text-zinc-400">Held</div>
+          <div className="bg-muted rounded p-4 text-center">
+            <div className="text-3xl font-bold text-primary">{heldCount}</div>
+            <div className="text-muted-foreground text-sm">Held</div>
           </div>
-          <div className="bg-gray-800 rounded p-4 text-center">
+          <div className="bg-muted rounded p-4 text-center">
             <div className="text-3xl font-bold text-green-400">{confirmedCount}</div>
-            <div className="text-zinc-400">Confirmed</div>
+            <div className="text-muted-foreground text-sm">Confirmed</div>
           </div>
-          <div className="bg-gray-800 rounded p-4 text-center">
+          <div className="bg-muted rounded p-4 text-center">
             <div className="text-3xl font-bold text-red-400">—</div>
-            <div className="text-zinc-400">Expired</div>
+            <div className="text-muted-foreground text-sm">Expired</div>
           </div>
         </div>
 
         <div className="mt-6 text-right">
-          <Link href="/login" className="underline text-zinc-300">
+          <Link href="/login" className="underline text-muted-foreground">
             ← Back to login
           </Link>
         </div>

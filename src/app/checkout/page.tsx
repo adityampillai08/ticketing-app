@@ -33,20 +33,23 @@ export default async function CheckoutPage() {
       {!booking ? (
         <>
           <h1 className="text-2xl font-bold">No active hold</h1>
-          <p>Your hold ran out or was released.</p>
+          <p className="text-muted-foreground">Your hold ran out or was released.</p>
           <Link href="/" className="underline">Back to the event</Link>
         </>
       ) : (
         <>
           <h1 className="text-2xl font-bold">{booking.event.name}</h1>
-          <p className="text-5xl font-bold">Seat {booking.seatNo}</p>
+          <p className="text-4xl font-bold">Seat {booking.seatNo}</p>
           <p className="text-xl">₹{booking.event.price_paise / 100}</p>
           {booking.status === 'HELD' ? (
             <>
               <Countdown seconds={booking.secondsLeft} />
               <PayButton rupees={booking.event.price_paise / 100} />
               <form action="/api/release" method="post">
-                <button type="submit" className="w-full rounded-full border px-5 py-3">
+                <button
+                  type="submit"
+                  className="w-full rounded-full border border-border px-5 py-3 text-base font-medium hover:bg-muted transition-colors"
+                >
                   Release this seat
                 </button>
               </form>

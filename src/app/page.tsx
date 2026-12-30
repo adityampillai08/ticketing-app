@@ -53,31 +53,47 @@ export default async function HomePage({
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-900 px-4 py-8 text-white">
-      <div className="w-full max-w-xs text-center">
-        <h1 className="text-5xl font-black mb-2">{event.name}</h1>
-        <p className="text-base mb-4">{event.venue}</p>
-        <p className="text-sm text-purple-200 mb-4">{date}</p>
-        <p className="text-3xl font-bold mb-4">₹{event.price_paise / 100}</p>
-        <p className="text-xl mb-6">{seatsLeft > 0 ? `${seatsLeft} seats left` : 'Sold out'}</p>
-        {error && <p className="text-amber-300">{MESSAGES[error] ?? 'Could not reserve. Try again.'}</p>}
+      {/* Fest poster banner */}
+      <div className="w-full max-w-md text-center">
+        <h1 className="text-4xl md:text-5xl font-extrabold mb-2 text-purple-300 drop-shadow-lg">
+          {event.name}
+        </h1>
+        <p className="text-lg md:text-xl mb-4 text-purple-200">{event.venue}</p>
+        <p className="text-sm text-purple-300 mb-4">{date}</p>
+        <p className="text-3xl md:text-4xl font-bold mb-4 text-orange-400">₹{event.price_paise / 100}</p>
+        <p className="text-2xl md:text-3xl font-bold mb-6 text-green-400">
+          {seatsLeft > 0 ? `${seatsLeft} seats left` : 'Sold out'}
+        </p>
+        {error && <p className="text-amber-300 mb-4">{MESSAGES[error] ?? 'Could not reserve. Try again.'}</p>}
 
         <div>
           {hasBooking ? (
-            <a href="/checkout" className="block rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white">
-              View your seat
-            </a>
+            <Link
+              href="/tickets"
+              className="block rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+            >
+              View your ticket
+            </Link>
           ) : seatsLeft <= 0 ? (
-            <p className="rounded-full bg-zinc-800 px-6 py-4 text-xl font-bold">Sold out</p>
+            <p className="inline-block rounded-full bg-zinc-800 px-6 py-4 text-xl font-bold cursor-not-allowed">
+              Sold out
+            </p>
           ) : user ? (
             <form action="/api/reserve" method="post">
-              <button type="submit" className="block rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white">
+              <button
+                type="submit"
+                className="block w-full rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+              >
                 Reserve your seat
               </button>
             </form>
           ) : (
-            <a href="/login" className="block rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white">
+            <Link
+              href="/login"
+              className="block w-full rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+            >
               Log in to reserve
-            </a>
+            </Link>
           )}
         </div>
       </div>

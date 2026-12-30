@@ -22,7 +22,7 @@ export default function Countdown({ seconds }: { seconds: number }) {
   }, [seconds, router]);
 
   return (
-    <p className="text-lg">
+    <p className="text-lg font-medium text-muted-foreground">
       Held for {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
     </p>
   );
