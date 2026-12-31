@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
+import GradientASCII from '@/components/GradientASCII';
 
 const EVENT_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -52,56 +53,86 @@ export default async function HomePage({
   });
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-5 bg-gray-900 px-4 py-8 text-white">
-      {/* Fest poster banner */}
-      <div className="w-full max-w-md text-center">
-        <h1 className="text-4xl md:text-5xl font-extrabold mb-2 text-purple-300 drop-shadow-lg">
+    <main className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-8 overflow-hidden bg-[#070b1f] text-white">
+      {/* Full-screen decorative background animation, pointer-events-none, never blocks clicks */}
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-80">
+        <GradientASCII
+          colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
+          shape="horizon"
+          characters=" .·+*✦★♪♫"
+          cellSize={14}
+          density={0.8}
+        />
+      </div>
+
+      {/* Dark overlay behind text for 100% readability */}
+      <div className="relative z-10 w-full max-w-xl mx-auto text-center bg-[#070b1f]/90 backdrop-blur-md rounded-3xl p-8 sm:p-12 border border-blue-500/20 shadow-2xl">
+        <div className="inline-block px-4 py-1.5 mb-4 text-xs font-semibold uppercase tracking-widest text-sky-400 bg-sky-950/60 rounded-full border border-sky-500/30">
+          College Fest &apos;27 Exclusive Event
+        </div>
+
+        <h1 className="text-5xl sm:text-6xl font-extrabold mb-3 tracking-tight text-white drop-shadow-md">
           {event.name}
         </h1>
-        <p className="text-lg md:text-xl mb-4 text-purple-200">{event.venue}</p>
-        <p className="text-sm text-purple-300 mb-4">{date}</p>
-        <p className="text-3xl md:text-4xl font-bold mb-4 text-orange-400">₹{event.price_paise / 100}</p>
-        <p className="text-2xl md:text-3xl font-bold mb-6 text-green-400">
-          {seatsLeft > 0 ? `${seatsLeft} seats left` : 'Sold out'}
-        </p>
-        {error && <p className="text-amber-300 mb-4">{MESSAGES[error] ?? 'Could not reserve. Try again.'}</p>}
+        <p className="text-lg sm:text-xl mb-2 text-sky-200 font-medium">{event.venue}</p>
+        <p className="text-sm text-purple-300 mb-6 font-mono">{date}</p>
 
-        <div>
+        <div className="flex items-center justify-center gap-6 my-6 py-4 border-y border-white/10">
+          <div>
+            <span className="block text-xs uppercase tracking-wider text-gray-400">Price</span>
+            <span className="text-3xl sm:text-4xl font-extrabold text-amber-400">₹{event.price_paise / 100}</span>
+          </div>
+          <div className="h-10 w-px bg-white/10"></div>
+          <div>
+            <span className="block text-xs uppercase tracking-wider text-gray-400">Availability</span>
+            <span className={`text-3xl sm:text-4xl font-extrabold ${seatsLeft > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+              {seatsLeft > 0 ? `${seatsLeft} left` : 'Sold out'}
+            </span>
+          </div>
+        </div>
+
+        {error && (
+          <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm font-medium">
+            {MESSAGES[error] ?? 'Could not reserve. Try again.'}
+          </div>
+        )}
+
+        <div className="mt-8">
           {hasBooking ? (
             <Link
               href="/tickets"
-              className="block rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+              className="block w-full rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-4 text-xl font-bold text-white shadow-lg hover:from-blue-500 hover:to-indigo-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
             >
-              View your ticket
+              View your ticket &rarr;
             </Link>
           ) : seatsLeft <= 0 ? (
-            <p className="inline-block rounded-full bg-zinc-800 px-6 py-4 text-xl font-bold cursor-not-allowed">
+            <div className="block w-full rounded-2xl bg-zinc-800/80 px-8 py-4 text-xl font-bold text-zinc-400 cursor-not-allowed border border-zinc-700">
               Sold out
-            </p>
+            </div>
           ) : user ? (
             <form action="/api/reserve" method="post">
               <button
                 type="submit"
-                className="block w-full rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+                className="block w-full rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 px-8 py-4 text-xl font-bold text-white shadow-lg shadow-sky-500/25 hover:from-sky-400 hover:to-blue-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
               >
-                Reserve your seat
+                Reserve your seat now
               </button>
             </form>
           ) : (
             <Link
               href="/login"
-              className="block w-full rounded-full bg-purple-600 px-6 py-3 text-lg font-bold text-white hover:bg-purple-500 transition-colors"
+              className="block w-full rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 px-8 py-4 text-xl font-bold text-white shadow-lg shadow-sky-500/25 hover:from-sky-400 hover:to-blue-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
             >
               Log in to reserve
             </Link>
           )}
         </div>
-      </div>
 
-      <div className="text-sm text-purple-200 mt-6">
-        <Link href="/privacy" className="underline underline-offset-2 hover:text-purple-200">
-          Privacy Policy
-        </Link>
+        <div className="text-xs text-gray-400 mt-8">
+          <Link href="/privacy" className="hover:text-sky-300 underline underline-offset-4 transition-colors">
+            Privacy Policy & Terms
+          </Link>
+        </div>
       </div>
     </main>
   );

@@ -127,7 +127,38 @@
 - Phase 5 (tickets and QR): complete. Each confirmed booking shows one unique QR.
 - Phase 6 (scanner, admin dashboard, demo tools): complete. Admin dashboard shows transactions, check-ins, refunds. Demo tools (fill_seats, short_hold, reset) available when DEMO_MODE=true.
 - Phase 7 (visual polish, README, load test write-up): complete.
+- Phase 8 (frontend polish): complete. Added navigation bar, role-based links (My ticket, Scan, Admin), sign out POST route, bold fest poster design on landing page, clean minimal design on all pages.
 
-## Notes for my interview
+## Phase 8: Frontend Polish Details
+
+### What was built
+- **Navigation bar** in `src/app/layout.tsx` with role-based links: "My ticket" for logged-in users, "Scan" for volunteers, "Admin" for admins
+- **Sign out POST route** at `src/app/api/signout/route.ts` using `sessionClient().auth.signOut()`
+- **Design tokens** in `src/app/globals.css` with Tailwind 4 `@theme inline` blocks for consistent colors
+- **Favicon** using `public/afterglow.svg` 
+- **Landing page** (`src/app/page.tsx`) with bold fest poster design - dark background, strong purple/orange/blue colors, large typography
+- **Login page** (`src/app/login/page.tsx`) with consistent styling, hover effects
+- **Checkout page** (`src/app/checkout/page.tsx`) with clean minimal design
+- **Tickets page** (`src/app/tickets/page.tsx`) with clean minimal design
+- **Scan page** (`src/app/scan/page.tsx`) with clean minimal design, result overlay colors
+- **Admin page** (`src/app/admin/page.tsx`) with clean minimal design
+- **Denied and Privacy pages** with consistent light/dark theme support
+
+### Why this way
+- **Tailwind 4 design tokens**: Using `@theme inline` blocks allows CSS variables to work with Tailwind's color classes, making it easy to use both dark and light mode colors
+- **Navigation in layout**: Server-side role detection ensures links are shown based on actual user role, not just presence of a session
+- **POST for sign out**: Prevents accidental sign-out from browser back button or search crawler indexing
+- **Design tokens**: Colors defined in one place (`--primary`, `--accent`, `--destructive`) can be used everywhere with `bg-primary`, `text-destructive`, etc.
+
+### Interview questions & answers
+
+1. **How do you add navigation that shows different links based on user role?**
+   - The layout is a Server Component that calls `getUserAndRole()` to get both the user and their role from the database (not from the session). Based on the role, we conditionally render "Scan" for volunteers and "Admin" for admins.
+
+2. **Why use POST for sign out instead of a GET link?**
+   - GET requests can be followed by crawlers or accidentally hit via browser back button. POST ensures sign out only happens when the user intentionally clicks the button. Also prevents CSRF-like issues.
+
+3. **How does Tailwind 4 differ from Tailwind 3 for design tokens?**
+   - In Tailwind 4, you use `@theme inline` blocks in CSS to define design tokens as CSS variables, which can then be used in Tailwind classes. This is different from Tailwind 3's `extend` in JS config.
 
 After each phase, I added notes documenting what was built, why this approach was taken, what alternatives were considered, what can go wrong, and three interview questions with short answers. This ensures I can explain every design decision and the reasoning behind it.

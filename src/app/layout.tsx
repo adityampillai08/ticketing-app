@@ -45,7 +45,7 @@ export default async function RootLayout({
                   <Link href="/tickets" className="text-sm text-foreground hover:text-primary">
                     My ticket
                   </Link>
-                  {role === 'volunteer' && (
+                  {(role === 'volunteer' || role === 'admin') && (
                     <Link href="/scan" className="text-sm text-foreground hover:text-primary">
                       Scan
                     </Link>
