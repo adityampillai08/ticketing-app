@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
 import GradientASCII from '@/components/GradientASCII';
+import GlobalStyles from '@/components/GlobalStyles';
 
 const EVENT_ID = '00000000-0000-0000-0000-000000000001';
 
@@ -54,7 +55,8 @@ export default async function HomePage({
 
   return (
     <main className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-8 overflow-hidden bg-[#070b1f] text-white">
-      {/* Full-screen decorative background animation, pointer-events-none, never blocks clicks */}
+      <GlobalStyles />
+      {/* Decorative background */}
       <div className="pointer-events-none fixed inset-0 z-0 opacity-95 [@media(prefers-reduced-motion:reduce)]:hidden">
         <GradientASCII
           colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
@@ -66,70 +68,83 @@ export default async function HomePage({
       </div>
       <div className="pointer-events-none fixed inset-0 z-0 opacity-95 hidden [@media(prefers-reduced-motion:reduce)]:block bg-[#070b1f]" />
 
-      {/* Dark overlay behind text for 100% readability */}
-      <div className="relative z-10 w-full max-w-xl mx-auto text-center bg-[#070b1f]/90 backdrop-blur-md rounded-3xl p-8 sm:p-12 border border-blue-500/20 shadow-2xl">
-        <div className="inline-block px-4 py-1.5 mb-4 text-xs font-bold uppercase tracking-widest text-white bg-blue-600/40 rounded-full border border-blue-400/30">
-          College Fest &apos;27 Exclusive Event
+      <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center px-4 animate-fade-rise">
+        {/* Header */}
+        <div className="text-center mb-12 w-full bg-gradient-to-b from-[#070b1f]/80 to-transparent p-4 rounded-b-3xl">
+          <h1 className="text-5xl sm:text-8xl font-extrabold mb-2 tracking-tight text-[#f6f8ff] drop-shadow-[0_4px_10px_rgba(255,255,255,0.2)]">
+            Afterglow &apos;27
+          </h1>
+          <p className="text-lg sm:text-xl text-white font-medium">
+            {event.venue} • {date}
+          </p>
+          <p className="text-sm text-sky-300 mt-1 uppercase tracking-widest font-mono">The annual college night</p>
         </div>
 
-        <h1 className="text-5xl sm:text-6xl font-extrabold mb-3 tracking-tight text-white drop-shadow-md">
-          {event.name}
-        </h1>
-        <p className="text-lg sm:text-xl mb-2 text-white font-bold">{event.venue}</p>
-        <p className="text-sm text-sky-200 mb-6 font-mono">{date}</p>
-
-        <div className="flex items-center justify-center gap-6 my-6 py-4 border-y border-white/10">
-          <div>
-            <span className="block text-xs uppercase tracking-wider text-gray-400">Price</span>
-            <span className="text-3xl sm:text-4xl font-extrabold text-amber-400">₹{event.price_paise / 100}</span>
-          </div>
-          <div className="h-10 w-px bg-white/10"></div>
-          <div>
-            <span className="block text-xs uppercase tracking-wider text-gray-400">Availability</span>
-            <span className={`text-3xl sm:text-4xl font-extrabold ${seatsLeft > 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-              {seatsLeft > 0 ? `${seatsLeft} left` : 'Sold out'}
-            </span>
+        {/* Ticket Card */}
+        <div className="w-full max-w-[720px] bg-[#0b1230] border border-blue-500/30 rounded-2xl p-1 relative overflow-hidden shadow-2xl">
+          <div className="flex flex-col md:flex-row border-2 border-dashed border-blue-900/50 rounded-xl">
+            {/* Details */}
+            <div className="p-6 md:p-8 flex-grow">
+              <div className="text-xs font-bold uppercase tracking-widest text-sky-400 mb-2">Event Ticket</div>
+              <h2 className="text-2xl font-bold text-white mb-1">{event.name}</h2>
+              <p className="text-sky-100/70 text-sm mb-6">{event.venue}</p>
+              <div className="text-white/90 text-sm">Admit One</div>
+            </div>
+            {/* Stub */}
+            <div className="md:w-48 p-6 md:p-8 flex flex-col justify-center items-center bg-blue-900/20 border-t md:border-t-0 md:border-l border-dashed border-blue-900/50">
+              <span className="text-xs uppercase tracking-wider text-gray-400">Price</span>
+              <span className="text-4xl font-extrabold text-amber-400 mb-4">₹{event.price_paise / 100}</span>
+              <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
+                <div
+                  className="bg-emerald-400 h-full"
+                  style={{ width: `${((event.capacity - seatsLeft) / event.capacity) * 100}%` }}
+                />
+              </div>
+              <span className="text-sm font-bold text-white mt-2">{seatsLeft} seats left</span>
+            </div>
           </div>
         </div>
 
-        {error && (
-          <div className="mb-6 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm font-medium">
-            {MESSAGES[error] ?? 'Could not reserve. Try again.'}
-          </div>
-        )}
+        {/* Action Area */}
+        <div className="w-full max-w-[720px] mt-6">
+          {error && (
+            <div className="mb-4 p-4 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-100 text-sm font-medium text-center">
+              {MESSAGES[error] ?? 'Could not reserve. Try again.'}
+            </div>
+          )}
 
-        <div className="mt-8">
           {hasBooking ? (
             <Link
               href="/tickets"
-              className="block w-full rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-4 text-xl font-bold text-white shadow-lg hover:from-blue-500 hover:to-indigo-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+              className="block w-full text-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 py-4 text-xl font-bold text-white shadow-lg hover:from-blue-500 hover:to-indigo-500 transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
-              View your ticket &rarr;
+              View your ticket
             </Link>
           ) : seatsLeft <= 0 ? (
-            <div className="block w-full rounded-2xl bg-zinc-800/80 px-8 py-4 text-xl font-bold text-zinc-400 cursor-not-allowed border border-zinc-700">
+            <div className="block w-full text-center rounded-xl bg-zinc-800/50 py-4 text-xl font-bold text-zinc-500 border border-zinc-700 cursor-not-allowed">
               Sold out
             </div>
           ) : user ? (
             <form action="/api/reserve" method="post">
               <button
                 type="submit"
-                className="block w-full rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 px-8 py-4 text-xl font-bold text-white shadow-lg shadow-sky-500/25 hover:from-sky-400 hover:to-blue-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer"
+                className="block w-full rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 py-4 text-xl font-bold text-white shadow-lg hover:from-sky-400 hover:to-blue-500 transition-transform hover:-translate-y-0.5 active:translate-y-0"
               >
-                Reserve your seat now
+                Reserve your seat
               </button>
             </form>
           ) : (
             <Link
               href="/login"
-              className="block w-full rounded-2xl bg-gradient-to-r from-sky-500 to-blue-600 px-8 py-4 text-xl font-bold text-white shadow-lg shadow-sky-500/25 hover:from-sky-400 hover:to-blue-500 transition-all transform hover:-translate-y-0.5 active:translate-y-0"
+              className="block w-full text-center rounded-xl bg-gradient-to-r from-sky-500 to-blue-600 py-4 text-xl font-bold text-white shadow-lg hover:from-sky-400 hover:to-blue-500 transition-transform hover:-translate-y-0.5 active:translate-y-0"
             >
               Log in to reserve
             </Link>
           )}
         </div>
 
-        <div className="text-[10px] text-gray-500 mt-8 pt-4 border-t border-white/5">
+        {/* Footer */}
+        <div className="text-[10px] text-gray-500 mt-12 mb-4">
           <Link href="/privacy" className="hover:text-gray-300 transition-colors">
             Privacy Policy & Terms
           </Link>
