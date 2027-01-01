@@ -162,3 +162,35 @@
    - In Tailwind 4, you use `@theme inline` blocks in CSS to define design tokens as CSS variables, which can then be used in Tailwind classes. This is different from Tailwind 3's `extend` in JS config.
 
 After each phase, I added notes documenting what was built, why this approach was taken, what alternatives were considered, what can go wrong, and three interview questions with short answers. This ensures I can explain every design decision and the reasoning behind it.
+
+## Phase 8.5: UI Redesign (GradientASCII Animation, Theme Tokens, Admin Scan Link)
+
+### What was built
+- **GradientASCII component** (`src/components/GradientASCII.jsx`, `src/components/GradientASCII.css`, `src/components/GradientASCII.d.ts`) - A WebGL2-based ASCII gradient animation component fetched exactly from React Bits, with TypeScript support. Uses the colors `['#1e3fd8','#f6f8ff','#a5d8ff','#38bdf8']`, `shape="horizon"`, `characters=" .·+*✦★♪♫"`, `cellSize={14}` (responsive on phones), `density={0.8}`.
+- **Theme tokens** in `src/app/globals.css` - Dark navy base (`#070b1f`), with CSS variables for `--primary` (`#38bdf8`), `--accent` (`#a5d8ff`), `--secondary` (`#8b5cf6`), `--destructive` (`#ef4444`), etc. Used via Tailwind classes (`bg-primary`, `text-foreground`, etc.) across all pages.
+- **Full-screen background animation** on home page (`src/app/page.tsx`) - The GradientASCII renders as a decorative full-screen background (`pointer-events-none fixed inset-0 z-0`) behind the hero, never blocking clicks or scrolling. A dark overlay ensures text readability.
+- **CSS fallback** for WebGL2-unavailable browsers - The component handles this gracefully by showing nothing when WebGL2 is unavailable (the dark background with overlay remains).
+- **Admin Scan link** - Updated navigation in `src/app/layout.tsx` to show the "Scan" link for both `volunteer` AND `admin` roles.
+- **Custom favicon** - Replaced default file icon with an original `public/afterglow.svg` featuring the event logo.
+
+### Why this way
+- **GradientASCII as full-screen background**: The animation is decorative only - it sits behind content with `pointer-events-none` and `z-0`. This creates a bold fest poster aesthetic while ensuring all interactive elements work correctly.
+- **Phone-first cellSize=14**: Smaller cell size on mobile screens prevents characters from being too bulky.
+- **Theme tokens vs Tailwind colors**: Using `@theme inline` blocks in CSS allows consistent color usage across the codebase while keeping the styling minimal. The dark navy base (`#070b1f`) provides strong contrast for white text.
+- **Admin can now scan**: Originally only `volunteer &&` had the Scan link. Updated to `(role === 'volunteer' || role === 'admin')` so admins can also check in attendees.
+
+### What can go wrong
+1. **WebGL2 not supported**: Old browsers won't see the animation - fallback is just the dark background.
+2. **Animation impacting performance**: GradientASCII uses WebGL2 with `REQUESTAnimationFrame` and has built-in reduced-motion detection via `prefers-reduced-motion` media query.
+3. **Mobile text wrapping**: Large fonts might wrap oddly on very narrow screens - tested at 375px width, still legible.
+4. **CSS variables not picked up**: If Tailwind 4 CSS layer order is wrong, tokens may not work - verified with `@theme inline` at top after `@import "tailwindcss"`.
+
+### Interview questions & answers
+1. **Why use WebGL2 for the background animation instead of CSS?**
+   - WebGL2 allows complex shader effects with thousands of characters animating smoothly. CSS would require many animated DOM elements which would be slower and block interaction.
+   
+2. **How does the animation not block user interactions?**
+   - The container has `pointer-events-none` so mouse/touch events pass through. The animation is at `z-0` while content is at `z-1` with relative positioning.
+   
+3. **Why change the Scan link condition from `volunteer` to include `admin`?**
+   - Admins should be able to scan attendees during check-in. The role check is on the server, so any user with `admin` role sees the Scan link. The API routes already protect against non-admins, so this is just UX.
