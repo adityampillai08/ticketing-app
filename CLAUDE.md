@@ -52,3 +52,10 @@ Keep a "Progress" section at the bottom of this file with the finished phases an
 - Phase 2 (login and roles): complete. Google login tested, migration 002 applied, seed data on main project.
 - Phase 3 (landing page, reserve, countdown, release, sold out): complete.
 - Phase 4 onwards: not started.
+
+## Lessons from earlier sessions
+- Don't say something works unless you ran it. Show raw output.
+- Tests passed while browser login and buttons were broken. Test through the app's own routes and check forms send their fields.
+- Login uses the helpers in src/lib/supabase-server.ts. No hand-made cookies.
+- .env.local is the main project and .env.test.local is test. Never edit either.
+- The folder name has a space: use relative paths with forward slashes.
