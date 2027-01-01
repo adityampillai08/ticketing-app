@@ -1,5 +1,5 @@
 const card = 'w-full rounded-2xl px-5 py-4 text-center text-base font-semibold text-white shadow-md transition-all';
-const field = 'rounded-xl border border-border bg-muted px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary';
+const field = 'rounded-xl border border-muted bg-muted px-4 py-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary';
 const button = 'rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground hover:opacity-90 transition-opacity shadow-md cursor-pointer';
 
 export default function LoginPage() {

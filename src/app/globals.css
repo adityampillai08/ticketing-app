@@ -11,6 +11,8 @@
   --muted-foreground: #9ca3af;
   --destructive: #ef4444;
   --border: #1e293b;
+  --success: #22c55e;
+  --warning: #f59e0b;
 }
 
 @theme inline {
@@ -26,6 +28,8 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-destructive: var(--destructive);
   --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
 }
 
 body {

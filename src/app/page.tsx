@@ -70,7 +70,7 @@ export default async function HomePage({
 
       <div className="relative z-10 w-full max-w-2xl mx-auto flex flex-col items-center px-4 animate-fade-rise">
         {/* Header */}
-        <div className="text-center mb-12 w-full bg-gradient-to-b from-[#070b1f]/80 to-transparent p-4 rounded-b-3xl">
+        <div className="text-center mb-12 w-full [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)] p-4">
           <h1 className="text-5xl sm:text-8xl font-extrabold mb-2 tracking-tight text-[#f6f8ff] drop-shadow-[0_4px_10px_rgba(255,255,255,0.2)]">
             Afterglow &apos;27
           </h1>
@@ -94,13 +94,36 @@ export default async function HomePage({
             <div className="md:w-48 p-6 md:p-8 flex flex-col justify-center items-center bg-blue-900/20 border-t md:border-t-0 md:border-l border-dashed border-blue-900/50">
               <span className="text-xs uppercase tracking-wider text-gray-400">Price</span>
               <span className="text-4xl font-extrabold text-amber-400 mb-4">₹{event.price_paise / 100}</span>
+              {/* Seat fill: green if >30 left, amber if <=30, red if <=15 */}
               <div className="w-full bg-zinc-800 h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-emerald-400 h-full"
-                  style={{ width: `${((event.capacity - seatsLeft) / event.capacity) * 100}%` }}
-                />
+                {seatsLeft <= 15 && (
+                  <div
+                    className="bg-destructive h-full"
+                    style={{ width: `${((event.capacity - seatsLeft) / event.capacity) * 100}%` }}
+                  />
+                )}
+                {seatsLeft <= 30 && seatsLeft > 15 && (
+                  <div
+                    className="bg-warning/80 h-full"
+                    style={{ width: `${((event.capacity - seatsLeft) / event.capacity) * 100}%` }}
+                  />
+                )}
+                {seatsLeft > 30 && (
+                  <div
+                    className="bg-success/80 h-full"
+                    style={{ width: `${((event.capacity - seatsLeft) / event.capacity) * 100}%` }}
+                  />
+                )}
+                {/* Visible dot at 0 taken */}
+                {seatsLeft === event.capacity && (
+                  <div
+                    className="bg-white/20 absolute left-1/2 -translate-x-1/2 top-1/2 w-1 h-1 rounded-full"
+                  />
+                )}
               </div>
-              <span className="text-sm font-bold text-white mt-2">{seatsLeft} seats left</span>
+              <span className="text-sm font-bold text-white mt-2" style={{ color: seatsLeft <= 15 ? '#ef4444' : seatsLeft <= 30 ? '#f59e0b' : '#22c55e' }}>
+                {seatsLeft} seats left
+              </span>
             </div>
           </div>
         </div>
