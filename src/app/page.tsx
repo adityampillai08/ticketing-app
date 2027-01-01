@@ -55,7 +55,7 @@ export default async function HomePage({
   return (
     <main className="relative flex min-h-[calc(100vh-4rem)] flex-col items-center justify-center px-4 py-8 overflow-hidden bg-[#070b1f] text-white">
       {/* Full-screen decorative background animation, pointer-events-none, never blocks clicks */}
-      <div className="pointer-events-none fixed inset-0 z-0 opacity-80">
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-95 [@media(prefers-reduced-motion:reduce)]:hidden">
         <GradientASCII
           colors={['#1e3fd8', '#f6f8ff', '#a5d8ff', '#38bdf8']}
           shape="horizon"
@@ -64,18 +64,19 @@ export default async function HomePage({
           density={0.8}
         />
       </div>
+      <div className="pointer-events-none fixed inset-0 z-0 opacity-95 hidden [@media(prefers-reduced-motion:reduce)]:block bg-[#070b1f]" />
 
       {/* Dark overlay behind text for 100% readability */}
       <div className="relative z-10 w-full max-w-xl mx-auto text-center bg-[#070b1f]/90 backdrop-blur-md rounded-3xl p-8 sm:p-12 border border-blue-500/20 shadow-2xl">
-        <div className="inline-block px-4 py-1.5 mb-4 text-xs font-semibold uppercase tracking-widest text-sky-400 bg-sky-950/60 rounded-full border border-sky-500/30">
+        <div className="inline-block px-4 py-1.5 mb-4 text-xs font-bold uppercase tracking-widest text-white bg-blue-600/40 rounded-full border border-blue-400/30">
           College Fest &apos;27 Exclusive Event
         </div>
 
         <h1 className="text-5xl sm:text-6xl font-extrabold mb-3 tracking-tight text-white drop-shadow-md">
           {event.name}
         </h1>
-        <p className="text-lg sm:text-xl mb-2 text-sky-200 font-medium">{event.venue}</p>
-        <p className="text-sm text-purple-300 mb-6 font-mono">{date}</p>
+        <p className="text-lg sm:text-xl mb-2 text-white font-bold">{event.venue}</p>
+        <p className="text-sm text-sky-200 mb-6 font-mono">{date}</p>
 
         <div className="flex items-center justify-center gap-6 my-6 py-4 border-y border-white/10">
           <div>
@@ -128,8 +129,8 @@ export default async function HomePage({
           )}
         </div>
 
-        <div className="text-xs text-gray-400 mt-8">
-          <Link href="/privacy" className="hover:text-sky-300 underline underline-offset-4 transition-colors">
+        <div className="text-[10px] text-gray-500 mt-8 pt-4 border-t border-white/5">
+          <Link href="/privacy" className="hover:text-gray-300 transition-colors">
             Privacy Policy & Terms
           </Link>
         </div>

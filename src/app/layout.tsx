@@ -34,36 +34,36 @@ export default async function RootLayout({
     >
       <body className="min-h-full flex flex-col">
         {/* Navigation */}
-        <nav className="bg-background border-b border-border">
-          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-3">
-            <Link href="/" className="text-xl font-bold text-foreground">
+        <nav className="sticky top-0 z-50 bg-[#070b1f]/75 backdrop-blur-md border-b border-white/10">
+          <div className="mx-auto flex max-w-3xl items-center justify-between px-4 h-[44px]">
+            <Link href="/" className="text-lg font-bold text-[#f6f8ff] drop-shadow-sm">
               Afterglow&nbsp;&apos;27
             </Link>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {user && (
                 <>
-                  <Link href="/tickets" className="text-sm text-foreground hover:text-primary">
+                  <Link href="/tickets" className="text-sm font-medium text-[#f6f8ff] drop-shadow-sm hover:underline hover:text-white">
                     My ticket
                   </Link>
                   {(role === 'volunteer' || role === 'admin') && (
-                    <Link href="/scan" className="text-sm text-foreground hover:text-primary">
+                    <Link href="/scan" className="text-sm font-medium text-[#f6f8ff] drop-shadow-sm hover:underline hover:text-white">
                       Scan
                     </Link>
                   )}
                   {role === 'admin' && (
-                    <Link href="/admin" className="text-sm text-foreground hover:text-primary">
+                    <Link href="/admin" className="text-sm font-medium text-[#f6f8ff] drop-shadow-sm hover:underline hover:text-white">
                       Admin
                     </Link>
                   )}
                 </>
               )}
               {!user ? (
-                <Link href="/login" className="text-sm text-foreground hover:text-primary">
+                <Link href="/login" className="text-sm font-medium text-[#f6f8ff] drop-shadow-sm hover:underline hover:text-white">
                   Login
                 </Link>
               ) : (
                 <form action="/api/signout" method="post">
-                  <button type="submit" className="text-sm text-foreground hover:text-primary underline">
+                  <button type="submit" className="text-sm font-medium text-[#f6f8ff] drop-shadow-sm hover:underline hover:text-white">
                     Sign out
                   </button>
                 </form>
