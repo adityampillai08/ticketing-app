@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import QRCode from 'qrcode';
 import { serviceClient, sessionClient } from '@/lib/supabase-server';
 
-type Ticket = { token: string };
+type Ticket = { token: string; checked_in_at: string | null };
 
 export default async function TicketsPage() {
   const supabase = await sessionClient();
@@ -13,7 +13,7 @@ export default async function TicketsPage() {
   // Only this user's confirmed booking
   const { data, error } = await serviceClient()
     .from('bookings')
-    .select('seat_no, events(name, venue, starts_at), tickets(token)')
+    .select('seat_no, events(name, venue, starts_at), tickets(token, checked_in_at)')
     .eq('user_id', user.id)
     .eq('status', 'CONFIRMED')
     .maybeSingle();
@@ -39,52 +39,61 @@ export default async function TicketsPage() {
     dateStyle: 'full', timeZone: 'Asia/Kolkata',
   });
 
+  const isCheckedIn = ticket.checked_in_at ? true : false;
+
   return (
     <main
-      className="relative mx-auto max-w-[380px] min-h-[520px] px-4 py-8 text-center overflow-hidden rounded-t-2xl bg-gradient-to-b from-[#0b1230] to-[#070b1f] shadow-2xl"
+      className="relative mx-auto min-h-screen px-6 py-8 flex flex-col items-center background-gradient"
     >
-        {/* Gradient header band */}
-        <div className="h-24 rounded-t-2xl bg-gradient-to-br from-[#38bdf8] to-[#2a4fe0] flex items-center justify-center">
-          <h1 className="text-xl font-extrabold text-white tracking-tighter">{event.name}</h1>
+      {/* Pass card */}
+      <div className="relative w-full max-w-[380px] min-h-[560px] rounded-2xl bg-white shadow-xl overflow-hidden flex flex-col">
+
+        {/* POSTER TOP - rich gradient with EVENT PASS label */}
+        <div className="h-48 rounded-t-2xl bg-gradient-to-br from-cyan-500 to-blue-600 to-indigo-600 flex flex-col items-center justify-center gap-2">
+          <span className="text-xs uppercase tracking-wider text-white/90">EVENT PASS</span>
+          <span className="text-5xl font-extrabold text-white tracking-widest">Afterglow &apos;27</span>
+          <p className="text-lg text-white/80">{event.venue}</p>
         </div>
 
-        {/* SEAT, VENUE, DATE, ADMIT fields */}
-        <div className="p-4 space-y-2">
-          <div className="text-xs uppercase tracking-wider text-sky-400 mb-1">SEAT</div>
-          <p className="text-5xl font-extrabold text-[#f6f8ff]">{data.seat_no}</p>
-          <div className="text-xs uppercase tracking-wider text-sky-400 mb-1">VENUE</div>
+        {/* SEAT, VENUE, DATE, ADMIT fields - spaced evenly */}
+        <div className="flex-1 p-6 flex flex-col space-y-1.5 pt-2">
+          <div className="text-xs uppercase tracking-wider text-sky-400 mb-0.5">SEAT</div>
+          <p className="text-4xl font-extrabold text-[#0f172a] break-all">{data.seat_no}</p>
+          <div className="text-xs uppercase tracking-wider text-sky-400 mb-0.5">VENUE</div>
           <p className="text-sm text-sky-300">{event.venue}</p>
-          <div className="text-xs uppercase tracking-wider text-sky-400 mb-1">DATE</div>
+          <div className="text-xs uppercase tracking-wider text-sky-400 mb-0.5">DATE</div>
           <p className="text-sm text-sky-300">{date}</p>
-          <div className="text-xs uppercase tracking-wider text-sky-400 mb-1">ADMIT</div>
+          <div className="text-xs uppercase tracking-wider text-sky-400 mb-0.5">ADMIT</div>
+          <p className="text-sm text-sky-300">1</p>
         </div>
 
-        {/* Perforation line with notches - positioned below header */}
-        <div className="absolute -inset-2 -bottom-2 w-full flex justify-between px-2 pointer-events-none">
-          <div className="w-1 h-full border-t border-blue-500/30 opacity-70" />
-          <div className="w-1 h-full border-t border-blue-500/30 opacity-70" />
-          <svg className="w-6 h-6 text-blue-500/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round">
-            <path d="M8 12l4-4L20 12l-4 4" />
-            <path d="M8 20l4-4L20 8l-4 4" />
-          </svg>
+        {/* PERFORATION line - dashed with circular notches on card edges only */}
+        <div className="border-t border-dashed border-2 border-sky-300/20 mx-2 mt-1">
+          <div className="w-px h-full bg-white absolute left-1/2 transform -translate-x-1/2" />
+          <div className="w-px h-full bg-white absolute right-1/2 transform -translate-x-1/2" />
         </div>
 
-        {/* QR panel with rounded corners */}
-        <div className="relative rounded-b-lg overflow-hidden bg-white shadow-lg" style={{ maxHeight: 200, marginTop: -100 }}>
+        {/* QR PANEL - solid black QR, no mask/opacity/overlay above it */}
+        <div className="flex-1 rounded-b-none bg-white px-4 py-4">
           <img
             src={qr}
             alt="Your ticket QR code"
-            className="w-full h-auto block"
-            style={{ maxWidth: 280, maxHeight: 280 }}
+            className="w-full h-auto block mx-auto"
+            style={{ maxWidth: 280, maxHeight: 280, imageRendering: 'pixelated' }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-white via-white/50 to-transparent" />
         </div>
 
         {/* Ticket code and gate info under QR */}
-        <div className="p-4 pt-2">
+        <div className="p-4 pt-2 text-center">
           <p className="text-xs text-sky-400 mb-1 break-all">{ticket.token}</p>
           <p className="text-xs text-sky-300">Show this at the gate</p>
         </div>
-      </main>
+
+        {/* Checked-in badge if applicable */}
+        {isCheckedIn && (
+          <div className="p-2 text-xs text-green-500 mt-2">Checked in</div>
+        )}
+      </div>
+    </main>
   );
 }
